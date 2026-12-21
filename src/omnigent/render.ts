@@ -13,7 +13,7 @@ const LABEL: Record<Level, string> = {
 	pending: "NEEDS YOUR OK",
 	failed: "FAILED",
 	running: "WORKING",
-	waiting: "WAITS FOR YOU",
+	waiting: "YOUR TURN",
 	idle: "IDLE",
 };
 const BG = "#0F172A";
@@ -68,7 +68,7 @@ export function emptySlot(): string {
 
 /** Icono (emoji) del proyecto, abajo a la derecha del hueco. */
 const projectBadge = (icon: string | undefined) =>
-	icon ? `<text x="137" y="137" text-anchor="end" font-size="19" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${esc(icon)}</text>` : "";
+	icon ? `<text x="130" y="129" text-anchor="end" font-size="24" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${esc(icon)}</text>` : "";
 
 export function slotImage(s: SessionSummary, approval: PendingApproval | undefined, hint: string, projectIcon?: string): string {
 	const level = levelOf(s);
@@ -80,7 +80,7 @@ export function slotImage(s: SessionSummary, approval: PendingApproval | undefin
 				triangle(8, 16, c) +
 				`<text x="32" y="30" font-size="16" font-weight="700" fill="${c}">${esc(t("Approve?"))}</text>` +
 				lines(wrap(s.title, 22, 1), 8, 48, 11, "#94A3B8", 500) +
-				lines(wrap(approval?.message ?? t("Approval required"), 15, 4), 8, 68, 15, "#F8FAFC", 600) +
+				lines(wrap(approval?.message ?? t("Approval required"), projectIcon ? 12 : 15, 4), 8, 68, 15, "#F8FAFC", 600) +
 				`<text x="8" y="136" font-size="${projectIcon ? 10 : 11}" fill="${c}" font-weight="600">${esc(hint)}</text>` +
 				projectBadge(projectIcon),
 		);

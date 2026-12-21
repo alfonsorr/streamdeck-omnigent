@@ -60,7 +60,6 @@
 		"This server is Databricks: pick the «Databricks» type": "Este servidor es de Databricks: elige el tipo «Databricks»",
 		"Timed out waiting for the browser login": "Tiempo agotado esperando el login en el navegador",
 		"Type: Databricks": "Tipo: Databricks",
-		"WAITS FOR YOU": "TE ESPERA",
 		"WORKING": "TRABAJANDO",
 		"Waiting for the browser…": "Esperando al navegador…",
 		"Workspace missing": "Falta el workspace",
@@ -78,6 +77,7 @@
 		"{d} d ago": "hace {d} d",
 		"{h} h ago": "hace {h} h",
 		"{m} min ago": "hace {m} min",
-		"All projects": "Todos los proyectos"
+		"All projects": "Todos los proyectos",
+		"YOUR TURN": "TE ESPERA"
 	}
 }

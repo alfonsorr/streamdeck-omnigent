@@ -16,7 +16,7 @@ function sources(dir: string): string[] {
 
 /** Every literal passed to t(...) in the sources, plus the level labels that are translated indirectly. */
 function usedKeys(): Set<string> {
-	const keys = new Set(["NEEDS YOUR OK", "FAILED", "WORKING", "WAITS FOR YOU", "IDLE"]);
+	const keys = new Set(["NEEDS YOUR OK", "FAILED", "WORKING", "YOUR TURN", "IDLE"]);
 	for (const f of sources("src")) {
 		for (const m of readFileSync(f, "utf8").matchAll(/\bt\(\s*(["`])((?:\\.|(?!\1).)*)\1/g)) keys.add(m[2]);
 	}

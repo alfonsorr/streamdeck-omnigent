@@ -80,8 +80,8 @@ describe("OAuth", () => {
 		assert.match(sent!.get("scope")!, /offline_access/);
 	});
 
-	it("login: rechaza una redirección con otro state", async () => {
-		await assert.rejects(login(host, { redirectPort: 18021, open: browser((q) => q.set("state", "otro")) , timeoutMs: 1500 }), /Tiempo agotado/);
+	it("login: rejects a redirect with a different state", async () => {
+		await assert.rejects(login(host, { redirectPort: 18021, open: browser((q) => q.set("state", "otro")) , timeoutMs: 1500 }), /Timed out/);
 	});
 
 	it("login: propaga el error que devuelve el servidor de autorización", async () => {
@@ -91,9 +91,12 @@ describe("OAuth", () => {
 	it("login: puerto ocupado y tiempo agotado", async () => {
 		const blocker = createServer().listen(18023, "127.0.0.1");
 		await new Promise((r) => blocker.once("listening", r));
-		await assert.rejects(login(host, { redirectPort: 18023, open: async () => {} }), /ocupado/);
-		blocker.close();
-		await assert.rejects(login(host, { redirectPort: 18024, open: async () => {}, timeoutMs: 300 }), /Tiempo agotado/);
+		try {
+			await assert.rejects(login(host, { redirectPort: 18023, open: async () => {} }), /busy/);
+		} finally {
+			blocker.close();
+		}
+		await assert.rejects(login(host, { redirectPort: 18024, open: async () => {}, timeoutMs: 300 }), /Timed out/);
 	});
 
 	it("refresh: renueva y conserva el refresh token; invalid_grant se distingue", async () => {
@@ -141,14 +144,14 @@ describe("DatabricksAccess con sesión propia", () => {
 		await store.set(host, { accessToken: "OLD", refreshToken: "R1", expiresAt: Date.now() - 1000 });
 		ws.setRefresh("invalid_grant");
 		const a = new DatabricksAccess({ workspaceUrl: host }, store);
-		await assert.rejects(a.headers(), (e: any) => e instanceof AuthError && /Iniciar sesión/.test(e.message));
+		await assert.rejects(a.headers(), (e: any) => e instanceof AuthError && /Sign in/.test(e.message));
 		assert.equal(await store.get(host), undefined);
 	});
 
 	it("sin sesión ni perfil: pide iniciar sesión; sin workspace: avisa", async () => {
 		const store = new FileStore(path.join(dir, "d.json"));
-		await assert.rejects(new DatabricksAccess({ workspaceUrl: host }, store).headers(), /Iniciar sesión/);
-		await assert.rejects(new DatabricksAccess({}, store).headers(), /Falta el workspace/);
+		await assert.rejects(new DatabricksAccess({ workspaceUrl: host }, store).headers(), /Sign in/);
+		await assert.rejects(new DatabricksAccess({}, store).headers(), /Workspace missing/);
 	});
 });
 

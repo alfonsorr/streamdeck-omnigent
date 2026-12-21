@@ -1,55 +1,78 @@
 <!doctype html>
 <html>
-	<head lang="es">
-		<title>Ajustes de Omnigent</title>
+	<head lang="en">
+		<title>Omnigent settings</title>
 		<meta charset="utf-8" />
 		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+		<script>
+			// Texts for the settings panel. sdpi-components picks the language from the browser (the Stream Deck
+			// app language) and falls back to "en". It must be defined before the body is parsed, and keys cannot
+			// contain dots. Attributes reference them as __MSG_key__.
+			SDPIComponents.i18n.locales = {
+				en: {
+					server: "Server", kind_databricks: "Databricks", kind_omnigent: "Omnigent with accounts or SSO (omni login)", kind_proxy: "Omnigent local or behind a proxy (no token)",
+					profile: "Databricks profile", profile_placeholder: "Pick a profile", profile_loading: "Reading profiles…",
+					workspace_placeholder: "https://… (optional if you pick a profile)", session: "Session", sign_in: "Sign in", sign_out: "Sign out",
+					cli_path: "CLI path (optional)", cli_placeholder: "if databricks is not in /opt/homebrew/bin", server_url: "Server URL", email: "Email",
+					email_placeholder: "optional: sent as X-Forwarded-Email", approvals: "Approvals", mode_safe: "Safe: tap = open, hold = approve, double tap = decline",
+					mode_fast: "Fast: tap = approve, hold = decline", recent: "Recent (min)",
+				},
+				es: {
+					server: "Servidor", kind_databricks: "Databricks", kind_omnigent: "Omnigent con cuentas o SSO (omni login)", kind_proxy: "Omnigent local o tras proxy (sin token)",
+					profile: "Perfil Databricks", profile_placeholder: "Elige un perfil", profile_loading: "Leyendo perfiles…",
+					workspace_placeholder: "https://… (opcional si eliges perfil)", session: "Sesión", sign_in: "Iniciar sesión", sign_out: "Cerrar sesión",
+					cli_path: "Ruta CLI (opcional)", cli_placeholder: "si databricks no está en /opt/homebrew/bin", server_url: "URL del servidor", email: "Email",
+					email_placeholder: "opcional: se envía como X-Forwarded-Email", approvals: "Aprobaciones", mode_safe: "Seguro: tocar = abrir, mantener = aprobar, doble toque = denegar",
+					mode_fast: "Rápido: tocar = aprobar, mantener = denegar", recent: "Recientes (min)",
+				},
+			};
+		</script>
 	</head>
 	<body>
-		<sdpi-item label="Servidor">
+		<sdpi-item label="__MSG_server__">
 			<sdpi-select setting="serverKind" global default="databricks">
-				<option value="databricks">Databricks (perfil del CLI)</option>
-				<option value="omnigent">Omnigent con cuentas o SSO (omni login)</option>
-				<option value="proxy">Omnigent local o tras proxy (sin token)</option>
+				<option value="databricks">__MSG_kind_databricks__</option>
+				<option value="omnigent">__MSG_kind_omnigent__</option>
+				<option value="proxy">__MSG_kind_proxy__</option>
 			</sdpi-select>
 		</sdpi-item>
 
-		<!-- Cada campo solo se muestra para los tipos de servidor de data-kinds -->
-		<sdpi-item label="Perfil Databricks" data-kinds="databricks">
-			<sdpi-select setting="profile" global datasource="getProfiles" show-refresh loading="Leyendo perfiles…" placeholder="Elige un perfil"></sdpi-select>
+		<!-- Each field is only shown for the server kinds listed in data-kinds -->
+		<sdpi-item label="__MSG_profile__" data-kinds="databricks">
+			<sdpi-select setting="profile" global datasource="getProfiles" show-refresh loading="__MSG_profile_loading__" placeholder="__MSG_profile_placeholder__"></sdpi-select>
 		</sdpi-item>
 		<sdpi-item label="Workspace URL" data-kinds="databricks">
-			<sdpi-textfield setting="workspaceUrl" global placeholder="https://… (opcional si eliges perfil)"></sdpi-textfield>
+			<sdpi-textfield setting="workspaceUrl" global placeholder="__MSG_workspace_placeholder__"></sdpi-textfield>
 		</sdpi-item>
-		<sdpi-item label="Sesión" data-kinds="databricks">
+		<sdpi-item label="__MSG_session__" data-kinds="databricks">
 			<div style="display: flex; gap: 6px">
-				<sdpi-button id="login">Iniciar sesión</sdpi-button>
-				<sdpi-button id="logout">Cerrar sesión</sdpi-button>
+				<sdpi-button id="login" data-msg="sign_in">Sign in</sdpi-button>
+				<sdpi-button id="logout" data-msg="sign_out">Sign out</sdpi-button>
 			</div>
 			<div id="loginStatus" style="margin-top: 6px; font-size: 12px; opacity: 0.85"></div>
 		</sdpi-item>
-		<sdpi-item label="Ruta CLI (opcional)" data-kinds="databricks">
-			<sdpi-textfield setting="cliPath" global placeholder="si databricks no está en /opt/homebrew/bin"></sdpi-textfield>
+		<sdpi-item label="__MSG_cli_path__" data-kinds="databricks">
+			<sdpi-textfield setting="cliPath" global placeholder="__MSG_cli_placeholder__"></sdpi-textfield>
 		</sdpi-item>
-		<sdpi-item label="URL del servidor" data-kinds="omnigent proxy">
+		<sdpi-item label="__MSG_server_url__" data-kinds="omnigent proxy">
 			<sdpi-textfield setting="serverUrl" global placeholder="http://127.0.0.1:6767"></sdpi-textfield>
 		</sdpi-item>
-		<sdpi-item label="Email" data-kinds="proxy">
-			<sdpi-textfield setting="userEmail" global placeholder="opcional: se envía como X-Forwarded-Email"></sdpi-textfield>
+		<sdpi-item label="__MSG_email__" data-kinds="proxy">
+			<sdpi-textfield setting="userEmail" global placeholder="__MSG_email_placeholder__"></sdpi-textfield>
 		</sdpi-item>
 
-		<sdpi-item label="Aprobaciones">
+		<sdpi-item label="__MSG_approvals__">
 			<sdpi-select setting="approvalMode" global default="safe">
-				<option value="safe">Seguro: tocar = abrir, mantener = aprobar, doble toque = denegar</option>
-				<option value="fast">Rápido: tocar = aprobar, mantener = denegar</option>
+				<option value="safe">__MSG_mode_safe__</option>
+				<option value="fast">__MSG_mode_fast__</option>
 			</sdpi-select>
 		</sdpi-item>
-		<sdpi-item label="Recientes (min)">
+		<sdpi-item label="__MSG_recent__">
 			<sdpi-range setting="activeMinutes" global min="5" max="240" step="5" default="60" showlabels></sdpi-range>
 		</sdpi-item>
 
 		<script>
-			// Sin valor guardado se asume "databricks", igual que el plugin.
+			// With no saved value "databricks" is assumed, like the plugin does.
 			function showFieldsFor(kind) {
 				kind = kind || "databricks";
 				document.querySelectorAll("[data-kinds]").forEach((el) => {
@@ -57,13 +80,18 @@
 				});
 			}
 
-			// `valuechange` lo emite el componente cada vez que cambia su valor: al elegir otra opción y
-			// también cuando se carga el valor guardado en los ajustes globales (el `change` nativo no sale del componente).
+			// The component emits `valuechange` whenever its value changes: when another option is picked and also
+			// when the saved value is loaded from the global settings (the native `change` does not leave the component).
 			const select = document.querySelector('sdpi-select[setting="serverKind"]');
 			select.addEventListener("valuechange", () => showFieldsFor(select.value));
 			showFieldsFor(select.value);
 
-			// Sesión propia de Databricks: los botones hablan con el plugin y éste responde con el estado.
+			// Plain-text elements (buttons) are not translated by the library: do it with the same table.
+			document.querySelectorAll("[data-msg]").forEach((el) => {
+				el.textContent = SDPIComponents.i18n.getMessage(el.dataset.msg) || el.textContent;
+			});
+
+			// Own Databricks session: the buttons talk to the plugin, which answers with the status.
 			const client = window.SDPIComponents && window.SDPIComponents.streamDeckClient;
 			const statusEl = document.getElementById("loginStatus");
 			const COLORS = { ok: "#4ade80", error: "#f87171", waiting: "#fbbf24", none: "inherit" };

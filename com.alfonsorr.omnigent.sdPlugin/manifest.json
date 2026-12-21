@@ -16,7 +16,7 @@
 			"Icon": "imgs/actions/hub/icon",
 			"Name": "Omnigent",
 			"UUID": "com.alfonsorr.omnigent.hub",
-			"Tooltip": "Estado global de Omnigent. Toca: abre el panel de sesiones. Mantén: abre la app.",
+			"Tooltip": "Global Omnigent status. Tap: open the sessions panel. Hold: open the app.",
 			"PropertyInspectorPath": "ui/settings.html"
 		},
 		{
@@ -30,9 +30,9 @@
 				}
 			],
 			"Icon": "imgs/actions/hub/icon",
-			"Name": "Sesión",
+			"Name": "Session",
 			"UUID": "com.alfonsorr.omnigent.slot",
-			"Tooltip": "Muestra una sesión activa de Omnigent y permite aprobar o denegar sus peticiones."
+			"Tooltip": "Shows one active Omnigent session and lets you approve or decline its requests."
 		},
 		{
 			"Controllers": [
@@ -45,15 +45,15 @@
 				}
 			],
 			"Icon": "imgs/actions/hub/icon",
-			"Name": "Volver",
+			"Name": "Back",
 			"UUID": "com.alfonsorr.omnigent.back",
-			"Tooltip": "Vuelve al perfil anterior."
+			"Tooltip": "Return to the previous profile."
 		}
 	],
 	"Category": "Omnigent",
 	"CategoryIcon": "imgs/plugin/category-icon",
 	"CodePath": "bin/plugin.js",
-	"Description": "Supervisa y controla tus sesiones de Omnigent desde el Stream Deck.",
+	"Description": "Monitor and control your Omnigent sessions from the Stream Deck.",
 	"Icon": "imgs/plugin/marketplace",
 	"SDKVersion": 3,
 	"Software": {

@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { LoginError, refresh as refreshSession, type Session } from "./oauth";
 import { sessions, type SessionStore } from "./sessions";
 import type { GlobalSettings, ServerKind } from "./types";
+import { t } from "./i18n";
 
 const exec = promisify(execFile);
 
@@ -84,7 +85,7 @@ export class DatabricksAccess implements Access {
 
 	async #workspace(): Promise<string> {
 		const host = await resolveWorkspace(this.opts);
-		if (!host) throw new AuthError(this.opts.profile ? `No encuentro el perfil '${this.opts.profile}' en ~/.databrickscfg` : "Falta el workspace", "Revisa los ajustes");
+		if (!host) throw new AuthError(this.opts.profile ? t("Profile '{profile}' not found in ~/.databrickscfg", { profile: this.opts.profile }) : t("Workspace missing"), t("Check the settings"));
 		return host;
 	}
 
@@ -144,7 +145,7 @@ export class DatabricksAccess implements Access {
 		}
 		if (token) return { Authorization: `Bearer ${token}` };
 		if (this.opts.profile) return { Authorization: `Bearer ${await this.#cliToken()}` };
-		throw new AuthError("Sin sesión en este workspace. Pulsa «Iniciar sesión» en los ajustes", "Sin sesión: ajustes");
+		throw new AuthError(t("No session for this workspace. Press «Sign in» in the settings"), t("No session: settings"));
 	}
 
 	invalidate() {
@@ -167,12 +168,12 @@ async function runDatabricksCli(args: string[], cliPath: string | undefined, pro
 		}
 	}
 	const stderr = String(last?.stderr ?? last?.message ?? last).trim();
-	if (last?.code === "ENOENT") throw new AuthError("No hay sesión propia y no se encuentra el CLI de Databricks. Pulsa «Iniciar sesión» en los ajustes", "Sin sesión: ajustes");
+	if (last?.code === "ENOENT") throw new AuthError(t("No own session and the Databricks CLI was not found. Press «Sign in» in the settings"), t("No session: settings"));
 	// Refresh token caducado o perfil sin login: el CLI lo explica en varias líneas y la primera no dice qué hacer.
 	if (/refresh token|auth login|invalid_grant|not logged|cannot configure default credentials/i.test(stderr)) {
-		throw new AuthError(`Sin sesión en el perfil '${profile}'. Pulsa «Iniciar sesión» en los ajustes o ejecuta: databricks auth login --profile ${profile}`, "Sin sesión: haz login");
+		throw new AuthError(t("No session in profile '{profile}'. Press «Sign in» in the settings or run: databricks auth login --profile {profile}", { profile }), t("No session: sign in"));
 	}
-	throw new AuthError(stderr.split("\n")[0] || "No se pudo ejecutar el CLI de Databricks", "Error del CLI");
+	throw new AuthError(stderr.split("\n")[0] || t("Could not run the Databricks CLI"), t("CLI error"));
 }
 
 /** Servidor con cuentas o SSO: usa el JWT que guarda `omni login <url>` en ~/.omnigent/auth_tokens.json. */
@@ -206,11 +207,11 @@ export class StoredSessionAccess implements Access {
 		} catch {
 			entry = undefined;
 		}
-		const login = `Ejecuta: omni login ${this.#url}`;
-		if (!entry) throw new AuthError(`Sin sesión guardada. ${login}`, "Sin sesión: omni login");
-		if (entry.auth_type === "databricks") throw new AuthError("Este servidor es de Databricks: elige el tipo «Databricks»", "Tipo: Databricks");
-		if (typeof entry.token !== "string") throw new AuthError(`Sesión inválida. ${login}`, "Sesión inválida");
-		if (typeof entry.expires_at === "number" && entry.expires_at < Date.now() / 1000) throw new AuthError(`Sesión caducada. ${login}`, "Sesión caducada: omni login");
+		const login = t("Run: omni login {url}", { url: this.#url });
+		if (!entry) throw new AuthError(`${t("No saved session.")} ${login}`, t("No session: omni login"));
+		if (entry.auth_type === "databricks") throw new AuthError(t("This server is Databricks: pick the «Databricks» type"), t("Type: Databricks"));
+		if (typeof entry.token !== "string") throw new AuthError(`${t("Invalid session.")} ${login}`, t("Invalid session"));
+		if (typeof entry.expires_at === "number" && entry.expires_at < Date.now() / 1000) throw new AuthError(`${t("Session expired.")} ${login}`, t("Session expired: omni login"));
 		return { Authorization: `Bearer ${entry.token}` };
 	}
 
@@ -271,7 +272,7 @@ export function createAccess(s: GlobalSettings): Access | undefined {
 }
 
 export function unconfiguredMessage(s: GlobalSettings): string {
-	return kindOf(s) === "databricks" ? "Elige un perfil o la URL del workspace" : "Falta la URL del servidor";
+	return kindOf(s) === "databricks" ? t("Pick a profile or the workspace URL") : t("Server URL missing");
 }
 
 /**

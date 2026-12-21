@@ -4,6 +4,7 @@ import { resolveWorkspace } from "../omnigent/access";
 import { login } from "../omnigent/oauth";
 import { sessions } from "../omnigent/sessions";
 import { store } from "./shared";
+import { t } from "../omnigent/i18n";
 
 type State = "none" | "waiting" | "ok" | "error";
 let running = false;
@@ -22,32 +23,32 @@ async function whoAmI(host: string, token: string): Promise<string | undefined> 
 
 /** Estado de la sesión propia para el workspace configurado (no toca la red). */
 export async function loginStatus(): Promise<void> {
-	if (running) return void (await send("waiting", "Esperando al navegador…"));
+	if (running) return void (await send("waiting", t("Waiting for the browser…")));
 	const host = await workspace();
-	if (!host) return void (await send("none", "Elige un perfil o escribe la URL del workspace"));
-	if (await sessions.get(host).catch(() => undefined)) return void (await send("ok", `Sesión iniciada en ${new URL(host).host}`));
+	if (!host) return void (await send("none", t("Pick a profile or type the workspace URL")));
+	if (await sessions.get(host).catch(() => undefined)) return void (await send("ok", t("Signed in to {host}", { host: new URL(host).host })));
 	const p = store.settings.profile;
-	await send("none", p ? `Sin sesión propia: se usa el CLI (perfil ${p}). Inicia sesión para no depender de él` : "Sin sesión: pulsa «Iniciar sesión»");
+	await send("none", p ? t("No own session: using the CLI (profile {profile}). Sign in to stop depending on it", { profile: p }) : t("No session: press «Sign in»"));
 }
 
 export async function startLogin(): Promise<void> {
 	if (running) return;
 	const host = await workspace();
-	if (!host) return void (await send("error", "Elige un perfil o escribe la URL del workspace"));
+	if (!host) return void (await send("error", t("Pick a profile or type the workspace URL")));
 	running = true;
 	try {
-		await send("waiting", "Esperando al navegador…");
+		await send("waiting", t("Waiting for the browser…"));
 		const session = await login(host, { open: (url) => streamDeck.system.openUrl(url) });
 		await sessions.set(host, session);
 		const who = await whoAmI(host, session.accessToken);
-		streamDeck.logger.info(`Login propio completado en ${new URL(host).host}${who ? ` como ${who}` : ""}`);
+		streamDeck.logger.info(`Own login completed on ${new URL(host).host}${who ? ` as ${who}` : ""}`);
 		store.client?.access.invalidate();
 		void store.refreshNow();
 		running = false;
-		await send("ok", `Sesión iniciada${who ? ` como ${who}` : ""} en ${new URL(host).host}`);
+		await send("ok", who ? t("Signed in as {user} to {host}", { user: who, host: new URL(host).host }) : t("Signed in to {host}", { host: new URL(host).host }));
 	} catch (e) {
 		running = false;
-		streamDeck.logger.warn(`Login fallido: ${(e as Error).message}`);
+		streamDeck.logger.warn(`Login failed: ${(e as Error).message}`);
 		await send("error", (e as Error).message);
 	} finally {
 		running = false;

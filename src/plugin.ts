@@ -7,6 +7,7 @@ import { loadSettings, store } from "./actions/shared";
 import { SessionSlot } from "./actions/slot";
 import { listProfiles } from "./omnigent/access";
 import type { GlobalSettings } from "./omnigent/types";
+import { setLanguage } from "./omnigent/i18n";
 
 streamDeck.logger.setLevel("info");
 
@@ -37,4 +38,6 @@ streamDeck.ui.onSendToPlugin<{ event?: string }>(async (ev) => {
 });
 
 await streamDeck.connect();
+setLanguage(streamDeck.info.application.language);
+streamDeck.logger.info(`Language: ${streamDeck.info.application.language}`);
 store.configure(await loadSettings());

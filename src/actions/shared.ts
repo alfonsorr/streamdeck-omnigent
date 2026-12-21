@@ -32,16 +32,16 @@ function openExternal(url: string): Promise<void> {
 export async function openInApp(sessionId?: string): Promise<boolean> {
 	const client = store.client;
 	if (!client) {
-		streamDeck.logger.warn("openInApp: no hay cliente configurado");
+		streamDeck.logger.warn("openInApp: no client configured");
 		return false;
 	}
 	try {
 		const url = await client.appLink(sessionId);
-		streamDeck.logger.info(`Abriendo ${url}`);
+		streamDeck.logger.info(`Opening ${url}`);
 		await openExternal(url);
 		return true;
 	} catch (e) {
-		streamDeck.logger.error(`openInApp falló: ${(e as Error).message}`);
+		streamDeck.logger.error(`openInApp failed: ${(e as Error).message}`);
 		return false;
 	}
 }

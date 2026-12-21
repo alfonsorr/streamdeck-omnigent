@@ -1,5 +1,6 @@
 import { AuthError, appLink, type Access } from "./access";
 import type { PendingApproval, SessionStatus, SessionSummary } from "./types";
+import { t } from "./i18n";
 
 export { AuthError };
 
@@ -35,7 +36,7 @@ export class OmnigentClient {
 		});
 		if ((res.status >= 300 && res.status < 400) || res.status === 401 || res.status === 403) {
 			this.access.invalidate();
-			throw new AuthError(`El servidor rechazó el acceso (${res.status}) a ${this.access.label}`, "Acceso rechazado");
+			throw new AuthError(t("The server rejected access ({status}) to {label}", { status: res.status, label: this.access.label }), t("Access rejected"));
 		}
 		if (!res.ok) throw new Error(`HTTP ${res.status} en ${path}: ${(await res.text()).slice(0, 160)}`);
 		return (await res.json()) as T;
@@ -52,7 +53,7 @@ export class OmnigentClient {
 			.filter((s) => !s.archived)
 			.map((s) => ({
 				id: String(s.id),
-				title: (s.title as string | null) || "(sin título)",
+				title: (s.title as string | null) || t("(untitled)"),
 				status: (s.status as SessionStatus) ?? "idle",
 				blockedOn: s.blocked_on ?? null,
 				pendingCount: Number(s.pending_elicitations_count ?? 0),
@@ -71,7 +72,7 @@ export class OmnigentClient {
 			sessionId,
 			targetSessionId: String(p.target_session_id ?? sessionId),
 			elicitationId: String(ev.elicitation_id),
-			message: String(p.content_preview || p.message || "Aprobación requerida"),
+			message: String(p.content_preview || p.message || t("Approval required")),
 		};
 	}
 

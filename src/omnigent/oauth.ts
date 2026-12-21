@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
+import { t } from "./i18n";
 
 /**
  * Login OAuth de usuario (código de autorización + PKCE) contra un workspace de Databricks, sin pasar por el CLI.
@@ -36,9 +37,9 @@ async function endpoints(host: string): Promise<{ authorize: string; token: stri
 	const r = await fetch(`${host}/oidc/.well-known/oauth-authorization-server`, { signal: AbortSignal.timeout(15_000) }).catch((e) => {
 		throw new LoginError(`No se pudo conectar con ${host} (${e?.cause?.code ?? e?.name ?? "red"})`);
 	});
-	if (!r.ok) throw new LoginError(`El workspace no publica su configuración OAuth (HTTP ${r.status})`);
+	if (!r.ok) throw new LoginError(t("The workspace does not publish its OAuth configuration (HTTP {status})", { status: r.status }));
 	const d: any = await r.json();
-	if (!d.authorization_endpoint || !d.token_endpoint) throw new LoginError("Configuración OAuth incompleta");
+	if (!d.authorization_endpoint || !d.token_endpoint) throw new LoginError(t("Incomplete OAuth configuration"));
 	return { authorize: d.authorization_endpoint, token: d.token_endpoint };
 }
 
@@ -87,16 +88,16 @@ export async function login(host: string, opts: LoginOptions): Promise<Session> 
 			const reply = (status: number, title: string, body: string) => {
 				res.writeHead(status, { "Content-Type": "text/html; charset=utf-8" }).end(page(title, body));
 			};
-			if (q.get("state") !== state) return reply(400, "Respuesta no válida", "El estado no coincide; vuelve a intentarlo desde el Stream Deck.");
+			if (q.get("state") !== state) return reply(400, t("Invalid response"), t("State mismatch; try again from the Stream Deck."));
 			if (q.has("error")) {
 				const msg = q.get("error_description") || q.get("error")!;
-				reply(400, "No se pudo iniciar sesión", msg);
+				reply(400, t("Could not sign in"), msg);
 				return finish(() => reject(new LoginError(msg, q.get("error")!)));
 			}
-			reply(200, "Sesión iniciada", "Ya puedes cerrar esta pestaña y volver al Stream Deck.");
+			reply(200, t("Signed in"), t("You can close this tab and go back to the Stream Deck."));
 			finish(() => resolve(q.get("code")!));
 		});
-		const timer = setTimeout(() => finish(() => reject(new LoginError("Tiempo agotado esperando el login en el navegador"))), opts.timeoutMs ?? 180_000);
+		const timer = setTimeout(() => finish(() => reject(new LoginError(t("Timed out waiting for the browser login")))), opts.timeoutMs ?? 180_000);
 		function finish(settle: () => void) {
 			if (finished) return;
 			finished = true;
@@ -108,7 +109,7 @@ export async function login(host: string, opts: LoginOptions): Promise<Session> 
 		server.once("error", (e: NodeJS.ErrnoException) => {
 			finished = true;
 			clearTimeout(timer);
-			reject(new LoginError(e.code === "EADDRINUSE" ? `El puerto ${port} está ocupado (¿hay otro login en curso?)` : e.message));
+			reject(new LoginError(e.code === "EADDRINUSE" ? t("Port {port} is busy (is another login in progress?)", { port }) : e.message));
 		});
 		server.listen(port, "127.0.0.1", () => {
 			const url = new URL(ep.authorize);

@@ -1,5 +1,6 @@
 import type { Snapshot } from "./store";
 import { levelOf, type Level, type PendingApproval, type SessionSummary } from "./types";
+import { t } from "./i18n";
 
 const COLOR: Record<Level, string> = {
 	pending: "#F59E0B",
@@ -9,11 +10,11 @@ const COLOR: Record<Level, string> = {
 	idle: "#6B7280",
 };
 const LABEL: Record<Level, string> = {
-	pending: "ESPERA TU OK",
-	failed: "FALLÓ",
-	running: "TRABAJANDO",
-	waiting: "TE ESPERA",
-	idle: "INACTIVA",
+	pending: "NEEDS YOUR OK",
+	failed: "FAILED",
+	running: "WORKING",
+	waiting: "WAITS FOR YOU",
+	idle: "IDLE",
 };
 const BG = "#0F172A";
 
@@ -52,10 +53,10 @@ const svg = (body: string) =>
 
 function ago(updatedAt: number): string {
 	const m = Math.max(0, Math.round((Date.now() / 1000 - updatedAt) / 60));
-	if (m < 1) return "ahora";
-	if (m < 60) return `hace ${m} min`;
+	if (m < 1) return t("now");
+	if (m < 60) return t("{m} min ago", { m });
 	const h = Math.round(m / 60);
-	return h < 24 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
+	return h < 24 ? t("{h} h ago", { h }) : t("{d} d ago", { d: Math.round(h / 24) });
 }
 
 const triangle = (x: number, y: number, c: string) =>
@@ -73,9 +74,9 @@ export function slotImage(s: SessionSummary, approval: PendingApproval | undefin
 		return svg(
 			strip +
 				triangle(8, 16, c) +
-				`<text x="32" y="30" font-size="16" font-weight="700" fill="${c}">¿Aprobar?</text>` +
+				`<text x="32" y="30" font-size="16" font-weight="700" fill="${c}">${esc(t("Approve?"))}</text>` +
 				lines(wrap(s.title, 22, 1), 8, 48, 11, "#94A3B8", 500) +
-				lines(wrap(approval?.message ?? "Aprobación requerida", 15, 4), 8, 68, 15, "#F8FAFC", 600) +
+				lines(wrap(approval?.message ?? t("Approval required"), 15, 4), 8, 68, 15, "#F8FAFC", 600) +
 				`<text x="8" y="136" font-size="11" fill="${c}" font-weight="600">${esc(hint)}</text>`,
 		);
 	}
@@ -84,7 +85,7 @@ export function slotImage(s: SessionSummary, approval: PendingApproval | undefin
 		strip +
 			lines(wrap(s.title, 12, 3), 8, 34, 17, "#F8FAFC", 600, 1.22) +
 			`<circle cx="14" cy="112" r="5" fill="${c}"/>` +
-			`<text x="25" y="116" font-size="12" font-weight="700" fill="${c}">${LABEL[level]}</text>` +
+			`<text x="25" y="116" font-size="12" font-weight="700" fill="${c}">${esc(t(LABEL[level]))}</text>` +
 			`<text x="8" y="134" font-size="11" fill="#94A3B8">${esc(wrap(detail, 22, 1)[0] ?? "")}</text>`,
 	);
 }
@@ -92,20 +93,20 @@ export function slotImage(s: SessionSummary, approval: PendingApproval | undefin
 export function hubImage(snap: Snapshot): string {
 	const head = `<text x="72" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#E2E8F0">Omnigent</text>`;
 	if (snap.status === "unconfigured") {
-		return svg(head + `<circle cx="72" cy="78" r="30" fill="none" stroke="${COLOR.idle}" stroke-width="6"/>` + `<text x="72" y="84" text-anchor="middle" font-size="26" font-weight="700" fill="${COLOR.idle}">?</text>` + `<text x="72" y="132" text-anchor="middle" font-size="12" fill="#94A3B8">Configurar</text>`);
+		return svg(head + `<circle cx="72" cy="78" r="30" fill="none" stroke="${COLOR.idle}" stroke-width="6"/>` + `<text x="72" y="84" text-anchor="middle" font-size="26" font-weight="700" fill="${COLOR.idle}">?</text>` + `<text x="72" y="132" text-anchor="middle" font-size="12" fill="#94A3B8">${esc(t("Set up"))}</text>`);
 	}
 	if (snap.status === "error" && !snap.sessions.length) {
-		const msg = wrap(snap.shortMessage ?? snap.message ?? "Sin conexión", 18, 2);
+		const msg = wrap(snap.shortMessage ?? snap.message ?? t("No connection"), 18, 2);
 		return svg(head + `<circle cx="72" cy="70" r="26" fill="none" stroke="${COLOR.failed}" stroke-width="6"/>` + `<text x="72" y="80" text-anchor="middle" font-size="30" font-weight="700" fill="${COLOR.failed}">!</text>` + msg.map((l, i) => `<text x="72" y="${123 + i * 14}" text-anchor="middle" font-size="12" font-weight="600" fill="#CBD5E1">${esc(l)}</text>`).join(""));
 	}
 	const { pending, failed, running, waiting } = snap.counts;
 	let level: Level = "idle";
 	let big = "0";
-	let sub = "todo en calma";
-	if (pending > 0) ((level = "pending"), (big = String(pending)), (sub = pending === 1 ? "pide tu OK" : "piden tu OK"));
-	else if (failed > 0) ((level = "failed"), (big = String(failed)), (sub = failed === 1 ? "ha fallado" : "han fallado"));
-	else if (running > 0) ((level = "running"), (big = String(running)), (sub = running === 1 ? "trabajando" : "trabajando"));
-	else if (waiting > 0) ((level = "waiting"), (big = String(waiting)), (sub = "te esperan"));
+	let sub = t("all quiet");
+	if (pending > 0) ((level = "pending"), (big = String(pending)), (sub = pending === 1 ? t("needs your OK") : t("need your OK")));
+	else if (failed > 0) ((level = "failed"), (big = String(failed)), (sub = failed === 1 ? t("has failed") : t("have failed")));
+	else if (running > 0) ((level = "running"), (big = String(running)), (sub = t("working")));
+	else if (waiting > 0) ((level = "waiting"), (big = String(waiting)), (sub = t("waiting for you")));
 	const c = COLOR[level];
 	return svg(
 		head +
@@ -116,5 +117,5 @@ export function hubImage(snap: Snapshot): string {
 }
 
 export function backImage(): string {
-	return svg(`<path d="M86 36 L50 72 L86 108" fill="none" stroke="#E2E8F0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>` + `<text x="72" y="134" text-anchor="middle" font-size="13" font-weight="600" fill="#94A3B8">Volver</text>`);
+	return svg(`<path d="M86 36 L50 72 L86 108" fill="none" stroke="#E2E8F0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>` + `<text x="72" y="134" text-anchor="middle" font-size="13" font-weight="600" fill="#94A3B8">${esc(t("Back"))}</text>`);
 }

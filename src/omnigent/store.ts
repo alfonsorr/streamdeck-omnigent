@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { accessKey, createAccess, unconfiguredMessage } from "./access";
 import { AuthError, OmnigentClient } from "./client";
 import { levelOf, type GlobalSettings, type Level, type PendingApproval, type SessionSummary } from "./types";
+import { t } from "./i18n";
 
 export type StoreStatus = "unconfigured" | "error" | "ok";
 
@@ -38,7 +39,7 @@ export class Store extends EventEmitter {
 	#timer?: NodeJS.Timeout;
 	#polling = false;
 	#approvalCache = new Map<string, { revision: number; approval?: PendingApproval }>();
-	snapshot: Snapshot = emptySnapshot("unconfigured", "Falta configurar el servidor");
+	snapshot: Snapshot = emptySnapshot("unconfigured", "");
 
 	constructor(private readonly log: Logger) {
 		super();
@@ -59,7 +60,7 @@ export class Store extends EventEmitter {
 			const access = createAccess(settings);
 			this.#client = access ? new OmnigentClient(access) : undefined;
 			this.#approvalCache.clear();
-			this.snapshot = access ? emptySnapshot("error", "Conectando…") : emptySnapshot("unconfigured", unconfiguredMessage(settings));
+			this.snapshot = access ? emptySnapshot("error", t("Connecting…")) : emptySnapshot("unconfigured", unconfiguredMessage(settings));
 			this.emit("update");
 		}
 		void this.refreshNow();
@@ -86,7 +87,7 @@ export class Store extends EventEmitter {
 	}
 
 	async resolve(a: PendingApproval, action: "accept" | "decline"): Promise<void> {
-		if (!this.#client) throw new Error("Plugin sin configurar");
+		if (!this.#client) throw new Error(t("Plugin not configured"));
 		await this.#client.resolve(a, action);
 		this.#approvalCache.delete(a.sessionId);
 		void this.refreshNow();
@@ -148,9 +149,9 @@ export class Store extends EventEmitter {
 	}
 
 	#fail(e: unknown): void {
-		const message = e instanceof AuthError ? e.message : `Sin conexión: ${(e as Error).message}`;
+		const message = e instanceof AuthError ? e.message : t("No connection: {error}", { error: (e as Error).message });
 		this.log.warn(message);
-		this.snapshot = { ...emptySnapshot("error", message), shortMessage: e instanceof AuthError ? e.short : "Sin conexión", host: this.snapshot.host };
+		this.snapshot = { ...emptySnapshot("error", message), shortMessage: e instanceof AuthError ? e.short : t("No connection"), host: this.snapshot.host };
 		this.emit("update");
 	}
 }

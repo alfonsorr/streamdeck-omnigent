@@ -3,6 +3,7 @@ import streamDeck, { action, KeyDownEvent, KeyUpEvent, SingletonAction, WillAppe
 import { emptySlot, slotImage } from "../omnigent/render";
 import { levelOf, type PendingApproval } from "../omnigent/types";
 import { DOUBLE_TAP_MS, LONG_PRESS_MS, openInApp, store } from "./shared";
+import { t } from "../omnigent/i18n";
 
 interface Key {
 	action: any;
@@ -53,7 +54,7 @@ export class SessionSlot extends SingletonAction {
 
 	async #render(): Promise<void> {
 		const fast = store.settings.approvalMode === "fast";
-		const hint = fast ? "toca=sí · mantén=no" : "mantén=sí · doble=no";
+		const hint = fast ? t("tap=yes · hold=no") : t("hold=yes · double=no");
 		await Promise.all(
 			[...this.#keys.values()].map((k) => {
 				const { session, approval } = this.#assigned(k);
@@ -95,7 +96,7 @@ export class SessionSlot extends SingletonAction {
 
 	async #gesture(k: Key, g: "tap" | "long" | "double"): Promise<void> {
 		const { session, approval } = this.#assigned(k);
-		streamDeck.logger.info(`Gesto ${g} en (${k.column},${k.row}): sesión ${session?.id ?? "ninguna"}${approval ? " con aprobación" : ""}`);
+		streamDeck.logger.info(`Gesture ${g} at (${k.column},${k.row}): session ${session?.id ?? "none"}${approval ? " with approval" : ""}`);
 		if (!session) return void (await k.action.showAlert());
 		if (approval && levelOf(session) === "pending") {
 			const fast = store.settings.approvalMode === "fast";
@@ -110,10 +111,10 @@ export class SessionSlot extends SingletonAction {
 	async #answer(k: Key, approval: PendingApproval, verdict: "accept" | "decline"): Promise<void> {
 		try {
 			await store.resolve(approval, verdict);
-			streamDeck.logger.info(`Aprobación ${approval.elicitationId} de ${approval.sessionId}: ${verdict}`);
+			streamDeck.logger.info(`Approval ${approval.elicitationId} of ${approval.sessionId}: ${verdict}`);
 			await k.action.showOk();
 		} catch (e) {
-			streamDeck.logger.error(`No se pudo responder: ${(e as Error).message}`);
+			streamDeck.logger.error(`Could not answer: ${(e as Error).message}`);
 			await k.action.showAlert();
 		}
 	}

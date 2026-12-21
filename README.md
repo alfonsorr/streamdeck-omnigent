@@ -2,19 +2,17 @@
 
 Stream Deck plugin (SDK 3, Node 24, Stream Deck ≥ 7.1) to keep an eye on your [Omnigent](https://omnigent.ai) sessions, including servers deployed on Databricks.
 
-> The plugin's on-key texts and settings panel are currently in Spanish. Labels are shown below as they appear, with an English gloss.
-
 ## Actions
 
 - **Omnigent** (hub): global indicator. Amber with a number = sessions waiting for your OK; red = failures; green = working; grey = idle.
   Tap: opens the sessions panel. Hold: opens the Omnigent app.
-- **Sesión** (Session): a slot that shows one active session (those that need attention come first). Sessions are assigned by key position on the deck.
-- **Volver** (Back): returns to the previous profile.
+- **Session**: a slot that shows one active session (those that need attention come first). Sessions are assigned by key position on the deck.
+- **Back**: returns to the previous profile.
 
 Bundled profiles (sessions panel): Standard 5×3, Mini 3×2 and XL 8×4 (`scripts/build-profiles.mjs`).
-On other models, place «Sesión» actions on any page yourself.
+On other models, place «Session» actions on any page yourself.
 
-### Approvals («Aprobaciones» setting)
+### Approvals («Approvals» setting)
 
 | Mode | Tap | Hold | Double tap |
 |---|---|---|---|
@@ -25,15 +23,26 @@ Approve/decline calls `POST /v1/sessions/{id}/elicitations/{id}/resolve`, taken 
 
 ## Configuration
 
-Put the «Omnigent» action on a key and pick the **Servidor** (Server) in its settings:
+Put the «Omnigent» action on a key and pick the **Server** in its settings:
 
 | Type | Fields | How it authenticates |
 |---|---|---|
-| **Databricks** | *Perfil Databricks* (Databricks profile; listed from `~/.databrickscfg`, no default) and/or *Workspace URL* | **Iniciar sesión** (Sign in) button in the settings: OAuth (PKCE) login in the browser, no CLI needed. The session is stored in the macOS Keychain (elsewhere, a 0600 file in `~/.config/streamdeck-omnigent`) and refreshed automatically. Without its own session, and if a profile is set, it falls back to the token from `databricks auth token --profile <profile>`. API at `<workspace>/api/2.0/omnigent` |
-| **Omnigent with accounts or SSO** | *URL del servidor* (Server URL) | Reuses the session saved by `omni login <url>` in `~/.omnigent/auth_tokens.json` (`Authorization: Bearer`). If it expires, run `omni login` again |
-| **Omnigent local or behind a proxy** | *URL del servidor* (Server URL) and, optionally, *Email* | No token. With *Email* it sends `X-Forwarded-Email` (only useful if the server trusts that header) |
+| **Databricks** | *Databricks profile* (listed from `~/.databrickscfg`, no default) and/or *Workspace URL* | **Sign in** button in the settings: OAuth (PKCE) login in the browser, no CLI needed. The session is stored in the macOS Keychain (elsewhere, a 0600 file in `~/.config/streamdeck-omnigent`) and refreshed automatically. Without its own session, and if a profile is set, it falls back to the token from `databricks auth token --profile <profile>`. API at `<workspace>/api/2.0/omnigent` |
+| **Omnigent with accounts or SSO** | *Server URL* | Reuses the session saved by `omni login <url>` in `~/.omnigent/auth_tokens.json` (`Authorization: Bearer`). If it expires, run `omni login` again |
+| **Omnigent local or behind a proxy** | *Server URL* and, optionally, *Email* | No token. With *Email* it sends `X-Forwarded-Email` (only useful if the server trusts that header) |
 
 Links: `omnigent://<host>/c/<id>` opens the desktop app. If the server cannot be expressed that way (it has a base path, or is plain `http` on a non-local host), the web URL is opened in the browser instead.
+
+## Languages
+
+The plugin follows the Stream Deck app language automatically (nothing to select). English and Spanish are included; any other language falls back to English.
+
+- Manifest names and tooltips: `<lang>.json` in the plugin folder (Stream Deck picks the file itself).
+- Texts drawn on the keys and error messages: the `Localization` object of the same file, keyed by the English text (`src/omnigent/i18n.ts`). Placeholders look like `{name}`.
+- Settings panel: the table at the top of `ui/settings.html`. The language comes from the panel's browser locale and has not been verified inside a real Stream Deck for languages other than the ones tested in a browser.
+- Session titles and approval commands come from the server and are not translated.
+
+To add a language, copy `es.json` to `<lang>.json` (codes: `de`, `fr`, `ja`, `ko`, `zh_CN`, `zh_TW`…), translate it, and add the same language to the table in `ui/settings.html`. `npm test` checks that every text used in the code has its translation.
 
 ## Development
 

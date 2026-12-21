@@ -6,11 +6,11 @@ Stream Deck plugin (SDK 3, Node 24, Stream Deck ≥ 7.1) to keep an eye on your 
 
 - **Omnigent** (hub): global indicator. Amber with a number = sessions waiting for your OK; red = failures; green = working; grey = idle.
   Tap: opens the sessions panel. Hold: opens the Omnigent app.
-- **Session**: a slot that shows one active session (those that need attention come first). Sessions are assigned by key position on the deck. If the session belongs to a project, the project's icon (emoji) is drawn large and faint in the background, so the text stays readable.
-- **Back**: returns to the previous profile.
+- **Session**: a slot that shows one active session (those that need attention come first). Slots on the same deck and project share that project's sessions by key position. Its settings have a *Project* option: *Same as the panel* (default), *All projects*, or one project. If the session belongs to a project, the project's icon (emoji) is drawn large and faint in the background, so the text stays readable.
+- **Back**: returns to the previous profile. It is hidden from the actions list; it only exists inside the bundled panel profiles.
 
 Bundled profiles (sessions panel): Standard 5×3, Mini 3×2 and XL 8×4 (`scripts/build-profiles.mjs`).
-On other models, place «Session» actions on any page yourself.
+On other models, place «Session» actions on any page yourself (set each one's *Project* if you want).
 
 ### Approvals («Approvals» setting)
 
@@ -31,7 +31,7 @@ Put the «Omnigent» action on a key and pick the **Server** in its settings:
 | **Omnigent with accounts or SSO** | *Server URL* | Reuses the session saved by `omni login <url>` in `~/.omnigent/auth_tokens.json` (`Authorization: Bearer`). If it expires, run `omni login` again |
 | **Omnigent local or behind a proxy** | *Server URL* and, optionally, *Email* | No token. With *Email* it sends `X-Forwarded-Email` (only useful if the server trusts that header) |
 
-**Project filter (optional):** the *Project* setting limits everything (counters, panel, approvals) to the sessions of one project. Leave it on «All projects» to see every session.
+**Project scope (optional, per key):** each «Omnigent» key has its own *Project* setting (not shared between keys). Its counters only count that project's sessions, and tapping it opens the panel showing that project's sessions. «All projects» is the default. So you can place several «Omnigent» keys, one per project.
 
 Links: `omnigent://<host>/c/<id>` opens the desktop app. If the server cannot be expressed that way (it has a base path, or is plain `http` on a non-local host), the web URL is opened in the browser instead.
 

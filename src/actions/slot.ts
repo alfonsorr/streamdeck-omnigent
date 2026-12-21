@@ -1,7 +1,7 @@
-import streamDeck, { action, KeyDownEvent, KeyUpEvent, SingletonAction, WillAppearEvent, WillDisappearEvent } from "@elgato/streamdeck";
+import streamDeck, { action, DidReceiveSettingsEvent, KeyDownEvent, KeyUpEvent, SingletonAction, WillAppearEvent, WillDisappearEvent } from "@elgato/streamdeck";
 
 import { emptySlot, slotImage } from "../omnigent/render";
-import { levelOf, type PendingApproval } from "../omnigent/types";
+import { levelOf, type ActionSettings, type PendingApproval } from "../omnigent/types";
 import { DOUBLE_TAP_MS, LONG_PRESS_MS, openInApp, store } from "./shared";
 import { t } from "../omnigent/i18n";
 
@@ -10,10 +10,17 @@ interface Key {
 	deviceId: string;
 	column: number;
 	row: number;
+	/** "" = el del panel, "all" = todos, o un id de proyecto. */
+	project: string;
 	timer?: NodeJS.Timeout;
 	long: boolean;
 	lastTap: number;
 	tapTimer?: NodeJS.Timeout;
+}
+
+/** Proyecto efectivo de un hueco (undefined = todas las sesiones). */
+function scopeOf(k: { project: string }): string | undefined {
+	return k.project === "all" ? undefined : k.project || store.panelProject;
 }
 
 /**
@@ -29,12 +36,20 @@ export class SessionSlot extends SingletonAction {
 		store.on("update", () => void this.#render());
 	}
 
-	override async onWillAppear(ev: WillAppearEvent): Promise<void> {
+	override async onWillAppear(ev: WillAppearEvent<ActionSettings>): Promise<void> {
 		if (!ev.action.isKey()) return;
 		const c = ev.action.coordinates;
-		this.#keys.set(ev.action.id, { action: ev.action, deviceId: ev.action.device.id, column: c?.column ?? 0, row: c?.row ?? 0, long: false, lastTap: 0 });
+		this.#keys.set(ev.action.id, { action: ev.action, deviceId: ev.action.device.id, column: c?.column ?? 0, row: c?.row ?? 0, project: ev.payload.settings.projectId ?? "", long: false, lastTap: 0 });
 		store.retain();
 		await ev.action.setTitle("");
+		await this.#render();
+	}
+
+	/** Cada hueco guarda su propio proyecto: cambiarlo en uno no toca a los demás. */
+	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<ActionSettings>): Promise<void> {
+		const k = this.#keys.get(ev.action.id);
+		if (!k) return;
+		k.project = ev.payload.settings.projectId ?? "";
 		await this.#render();
 	}
 
@@ -47,9 +62,12 @@ export class SessionSlot extends SingletonAction {
 
 	/** Sesión (y su aprobación) asignada a una tecla. */
 	#assigned(key: Key) {
-		const mine = [...this.#keys.values()].filter((k) => k.deviceId === key.deviceId).sort((a, b) => a.row - b.row || a.column - b.column);
-		const session = store.snapshot.sessions[mine.indexOf(key)];
-		return { session, approval: session ? store.snapshot.approvals.get(session.id) : undefined };
+		const scope = scopeOf(key);
+		// Los huecos del mismo deck y del mismo proyecto se reparten las sesiones de ese proyecto por posición.
+		const mine = [...this.#keys.values()].filter((k) => k.deviceId === key.deviceId && scopeOf(k) === scope).sort((a, b) => a.row - b.row || a.column - b.column);
+		const view = store.view(scope);
+		const session = view.sessions[mine.indexOf(key)];
+		return { session, approval: session ? view.approvals.get(session.id) : undefined };
 	}
 
 	async #render(): Promise<void> {

@@ -28,12 +28,14 @@ streamDeck.ui.onSendToPlugin<{ event?: string }>(async (ev) => {
 				items: profiles.map((p) => ({ label: `${p.name}  ·  ${p.host.replace(/^https?:\/\//, "")}`, value: p.name })),
 			});
 		}
-		case "getProjects": {
-			const projects = await store.client?.listProjects().catch(() => []);
-			return streamDeck.ui.sendToPropertyInspector({
-				event: "getProjects",
-				items: [{ label: t("All projects"), value: "" }, ...(projects ?? []).map((p) => ({ label: p.icon ? `${p.icon}  ${p.name}` : p.name, value: p.id }))],
-			});
+		case "getProjects":
+		case "getSlotProjects": {
+			const event = ev.payload.event;
+			const projects = (await store.client?.listProjects().catch(() => [])) ?? [];
+			const named = projects.map((p) => ({ label: p.icon ? `${p.icon}  ${p.name}` : p.name, value: p.id }));
+			// Hub: empty = all projects. Session slot: empty = follow the panel, "all" = every project.
+			const first = event === "getProjects" ? [{ label: t("All projects"), value: "" }] : [{ label: t("Same as the panel"), value: "" }, { label: t("All projects"), value: "all" }];
+			return streamDeck.ui.sendToPropertyInspector({ event, items: [...first, ...named] });
 		}
 		case "loginStatus":
 			return loginStatus();

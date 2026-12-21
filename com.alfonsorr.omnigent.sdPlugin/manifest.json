@@ -32,7 +32,8 @@
 			"Icon": "imgs/actions/hub/icon",
 			"Name": "Session",
 			"UUID": "com.alfonsorr.omnigent.slot",
-			"Tooltip": "Shows one active Omnigent session and lets you approve or decline its requests."
+			"Tooltip": "Shows one active Omnigent session and lets you approve or decline its requests.",
+			"PropertyInspectorPath": "ui/slot.html"
 		},
 		{
 			"Controllers": [
@@ -47,7 +48,8 @@
 			"Icon": "imgs/actions/hub/icon",
 			"Name": "Back",
 			"UUID": "com.alfonsorr.omnigent.back",
-			"Tooltip": "Return to the previous profile."
+			"Tooltip": "Return to the previous profile.",
+			"VisibleInActionsList": false
 		}
 	],
 	"Category": "Omnigent",

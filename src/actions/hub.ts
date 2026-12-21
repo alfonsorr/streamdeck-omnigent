@@ -1,23 +1,32 @@
-import streamDeck, { action, KeyDownEvent, KeyUpEvent, SingletonAction, WillAppearEvent, WillDisappearEvent } from "@elgato/streamdeck";
+import streamDeck, { action, DidReceiveSettingsEvent, KeyDownEvent, KeyUpEvent, SingletonAction, WillAppearEvent, WillDisappearEvent } from "@elgato/streamdeck";
 
 import { hubImage } from "../omnigent/render";
+import type { ActionSettings } from "../omnigent/types";
 import { LONG_PRESS_MS, openInApp, PANEL_PROFILE, store } from "./shared";
 
 /** Botón general «Omnigent»: indica si algo necesita tu atención y lleva al panel de sesiones. */
 @action({ UUID: "com.alfonsorr.omnigent.hub" })
 export class OmnigentHub extends SingletonAction {
-	#keys = new Map<string, { action: any; timer?: NodeJS.Timeout; long: boolean }>();
+	#keys = new Map<string, { action: any; projectId?: string; timer?: NodeJS.Timeout; long: boolean }>();
 
 	constructor() {
 		super();
 		store.on("update", () => void this.#render());
 	}
 
-	override async onWillAppear(ev: WillAppearEvent): Promise<void> {
+	override async onWillAppear(ev: WillAppearEvent<ActionSettings>): Promise<void> {
 		if (!ev.action.isKey()) return;
-		this.#keys.set(ev.action.id, { action: ev.action, long: false });
+		this.#keys.set(ev.action.id, { action: ev.action, projectId: ev.payload.settings.projectId || undefined, long: false });
 		store.retain();
 		await ev.action.setTitle("");
+		await this.#render();
+	}
+
+	/** Cada tecla guarda su propio proyecto: cambiarlo en una no toca a las demás. */
+	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<ActionSettings>): Promise<void> {
+		const k = this.#keys.get(ev.action.id);
+		if (!k) return;
+		k.projectId = ev.payload.settings.projectId || undefined;
 		await this.#render();
 	}
 
@@ -45,10 +54,11 @@ export class OmnigentHub extends SingletonAction {
 		if (store.snapshot.status === "unconfigured") return void (await ev.action.showAlert());
 		const profile = PANEL_PROFILE[ev.action.device.type];
 		if (!profile) return void (await this.#openApp(ev));
+		store.panelProject = k.projectId; // el panel muestra las sesiones del proyecto de esta tecla
 		try {
 			await streamDeck.profiles.switchToProfile(ev.action.device.id, profile);
 		} catch (e) {
-			streamDeck.logger.warn(`No se pudo cambiar al panel: ${(e as Error).message}`);
+			streamDeck.logger.warn(`Could not switch to the panel: ${(e as Error).message}`);
 			await this.#openApp(ev);
 		}
 	}
@@ -58,7 +68,6 @@ export class OmnigentHub extends SingletonAction {
 	}
 
 	async #render(): Promise<void> {
-		const image = hubImage(store.snapshot);
-		await Promise.all([...this.#keys.values()].map((k) => k.action.setImage(image)));
+		await Promise.all([...this.#keys.values()].map((k) => k.action.setImage(hubImage(store.view(k.projectId)))));
 	}
 }

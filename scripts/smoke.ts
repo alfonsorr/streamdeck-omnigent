@@ -13,10 +13,11 @@ if (!["databricks", "omnigent", "proxy"].includes(kind) || !target) {
 	process.exit(2);
 }
 const store = new Store({ info: console.log, warn: console.warn, error: console.error });
-store.configure(kind === "databricks" ? { serverKind: kind, profile: target, projectId: process.env.PROJECT } : { serverKind: kind, serverUrl: target, userEmail: extra, projectId: process.env.PROJECT });
+store.configure(kind === "databricks" ? { serverKind: kind, profile: target } : { serverKind: kind, serverUrl: target, userEmail: extra });
 let snap;
 try {
-	snap = await store.pollOnce();
+	await store.pollOnce();
+	snap = store.view(process.env.PROJECT);
 } catch (e) {
 	console.error(`ERROR (${(e as Error).constructor.name}): ${(e as Error).message}`);
 	process.exit(1);

@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+	<head lang="en">
+		<title>Omnigent session settings</title>
+		<meta charset="utf-8" />
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+		<script src="locales.js"></script>
+	</head>
+	<body>
+		<!-- Per key (not global): each session slot keeps its own project. Empty = the project of the panel. -->
+		<sdpi-item label="__MSG_project__">
+			<sdpi-select setting="projectId" datasource="getSlotProjects" show-refresh loading="__MSG_project_loading__" placeholder="__MSG_slot_project_placeholder__"></sdpi-select>
+		</sdpi-item>
+	</body>
+</html>

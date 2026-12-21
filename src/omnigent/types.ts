@@ -20,8 +20,6 @@ export type GlobalSettings = {
 	userEmail?: string;
 	/** "safe": tocar=abrir, mantener=aprobar, doble=denegar. "fast": tocar=aprobar, mantener=denegar. */
 	approvalMode?: "safe" | "fast";
-	/** Opcional: limita el plugin a las sesiones de este proyecto (id). Vacío = todas. */
-	projectId?: string;
 	/** Minutos que una sesión inactiva sigue apareciendo en el panel. */
 	activeMinutes?: number;
 	/** Ruta del CLI de Databricks si no está en el PATH habitual. */
@@ -29,6 +27,12 @@ export type GlobalSettings = {
 };
 
 export type SessionStatus = "idle" | "launching" | "running" | "waiting" | "failed";
+
+/** Ajustes de cada tecla (no globales): así dos teclas pueden tener proyectos distintos. */
+export type ActionSettings = {
+	/** Hub: proyecto al que se limita (vacío = todos). Hueco de sesión: vacío = el del panel, "all" = todos, o un id. */
+	projectId?: string;
+};
 
 export interface SessionSummary {
 	id: string;

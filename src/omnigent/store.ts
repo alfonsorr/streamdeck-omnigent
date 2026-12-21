@@ -44,6 +44,27 @@ export class Store extends EventEmitter {
 	#projectsAt = 0;
 	#approvalCache = new Map<string, { revision: number; approval?: PendingApproval }>();
 	snapshot: Snapshot = emptySnapshot("unconfigured", "");
+	#panelProject: string | undefined;
+
+	/** Proyecto que muestra el panel de sesiones: el de la tecla «Omnigent» que lo abrió (undefined = todos). */
+	get panelProject(): string | undefined {
+		return this.#panelProject;
+	}
+
+	set panelProject(id: string | undefined) {
+		if ((id || undefined) === this.#panelProject) return;
+		this.#panelProject = id || undefined;
+		this.emit("update");
+	}
+
+	/** Vista de las sesiones limitada a un proyecto (sin id: todas). Cada tecla pide la suya, así son independientes. */
+	view(projectId?: string): Snapshot {
+		if (!projectId) return this.snapshot;
+		const sessions = this.snapshot.sessions.filter((s) => s.projectId === projectId);
+		const counts: Record<Level, number> = { pending: 0, failed: 0, running: 0, waiting: 0, idle: 0 };
+		for (const s of sessions) counts[levelOf(s)]++;
+		return { ...this.snapshot, sessions, counts };
+	}
 
 	constructor(private readonly log: Logger) {
 		super();
@@ -122,10 +143,8 @@ export class Store extends EventEmitter {
 			this.emit("update");
 			return this.snapshot;
 		}
-		const wanted = this.#settings.projectId?.trim();
-		const found = (await client.listSessions()).filter((s) => !wanted || s.projectId === wanted);
-		await this.#loadProjects(client, found);
-		const all = found;
+		const all = await client.listSessions();
+		await this.#loadProjects(client, all);
 		const cutoff = Date.now() / 1000 - (this.#settings.activeMinutes ?? 60) * 60;
 		const sessions = all
 			.filter((s) => levelOf(s) !== "idle" || s.updatedAt >= cutoff)

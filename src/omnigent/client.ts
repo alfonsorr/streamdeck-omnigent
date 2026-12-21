@@ -1,5 +1,5 @@
 import { AuthError, appLink, type Access } from "./access";
-import type { PendingApproval, SessionStatus, SessionSummary } from "./types";
+import type { PendingApproval, Project, SessionStatus, SessionSummary } from "./types";
 import { t } from "./i18n";
 
 export { AuthError };
@@ -59,7 +59,14 @@ export class OmnigentClient {
 				pendingCount: Number(s.pending_elicitations_count ?? 0),
 				pendingRevision: Number(s.pending_elicitations_revision ?? 0),
 				updatedAt: Number(s.updated_at ?? 0),
+				projectId: typeof s.project_id === "string" && s.project_id ? s.project_id : null,
 			}));
+	}
+
+	/** Proyectos (carpetas) del usuario, con su icono. Las carpetas sin id (solo etiqueta) no se pueden filtrar y se omiten. */
+	async listProjects(): Promise<Project[]> {
+		const r = await this.#api<Array<{ id?: string | null; name?: string; icon?: string | null }>>("/v1/sessions/projects");
+		return r.filter((p) => p.id).map((p) => ({ id: String(p.id), name: String(p.name ?? p.id), icon: p.icon || undefined }));
 	}
 
 	/** Primera aprobación pendiente de la sesión (si hay). */

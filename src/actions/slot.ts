@@ -58,7 +58,7 @@ export class SessionSlot extends SingletonAction {
 		await Promise.all(
 			[...this.#keys.values()].map((k) => {
 				const { session, approval } = this.#assigned(k);
-				return k.action.setImage(session ? slotImage(session, approval, hint) : emptySlot());
+				return k.action.setImage(session ? slotImage(session, approval, hint, session.projectId ? store.snapshot.projects.get(session.projectId)?.icon : undefined) : emptySlot());
 			}),
 		);
 	}

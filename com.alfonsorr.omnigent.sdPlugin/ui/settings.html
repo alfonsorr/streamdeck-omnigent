@@ -15,7 +15,7 @@
 					workspace_placeholder: "https://… (optional if you pick a profile)", session: "Session", sign_in: "Sign in", sign_out: "Sign out",
 					cli_path: "CLI path (optional)", cli_placeholder: "if databricks is not in /opt/homebrew/bin", server_url: "Server URL", email: "Email",
 					email_placeholder: "optional: sent as X-Forwarded-Email", approvals: "Approvals", mode_safe: "Safe: tap = open, hold = approve, double tap = decline",
-					mode_fast: "Fast: tap = approve, hold = decline", recent: "Recent (min)",
+					mode_fast: "Fast: tap = approve, hold = decline", recent: "Recent (min)", project: "Project", project_loading: "Reading projects…", project_placeholder: "All projects",
 				},
 				es: {
 					server: "Servidor", kind_databricks: "Databricks", kind_omnigent: "Omnigent con cuentas o SSO (omni login)", kind_proxy: "Omnigent local o tras proxy (sin token)",
@@ -23,7 +23,7 @@
 					workspace_placeholder: "https://… (opcional si eliges perfil)", session: "Sesión", sign_in: "Iniciar sesión", sign_out: "Cerrar sesión",
 					cli_path: "Ruta CLI (opcional)", cli_placeholder: "si databricks no está en /opt/homebrew/bin", server_url: "URL del servidor", email: "Email",
 					email_placeholder: "opcional: se envía como X-Forwarded-Email", approvals: "Aprobaciones", mode_safe: "Seguro: tocar = abrir, mantener = aprobar, doble toque = denegar",
-					mode_fast: "Rápido: tocar = aprobar, mantener = denegar", recent: "Recientes (min)",
+					mode_fast: "Rápido: tocar = aprobar, mantener = denegar", recent: "Recientes (min)", project: "Proyecto", project_loading: "Leyendo proyectos…", project_placeholder: "Todos los proyectos",
 				},
 			};
 		</script>
@@ -61,6 +61,9 @@
 			<sdpi-textfield setting="userEmail" global placeholder="__MSG_email_placeholder__"></sdpi-textfield>
 		</sdpi-item>
 
+		<sdpi-item label="__MSG_project__">
+			<sdpi-select setting="projectId" global datasource="getProjects" show-refresh loading="__MSG_project_loading__" placeholder="__MSG_project_placeholder__"></sdpi-select>
+		</sdpi-item>
 		<sdpi-item label="__MSG_approvals__">
 			<sdpi-select setting="approvalMode" global default="safe">
 				<option value="safe">__MSG_mode_safe__</option>

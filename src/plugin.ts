@@ -7,7 +7,7 @@ import { loadSettings, store } from "./actions/shared";
 import { SessionSlot } from "./actions/slot";
 import { listProfiles } from "./omnigent/access";
 import type { GlobalSettings } from "./omnigent/types";
-import { setLanguage } from "./omnigent/i18n";
+import { setLanguage, t } from "./omnigent/i18n";
 
 streamDeck.logger.setLevel("info");
 
@@ -26,6 +26,13 @@ streamDeck.ui.onSendToPlugin<{ event?: string }>(async (ev) => {
 			return streamDeck.ui.sendToPropertyInspector({
 				event: "getProfiles",
 				items: profiles.map((p) => ({ label: `${p.name}  ·  ${p.host.replace(/^https?:\/\//, "")}`, value: p.name })),
+			});
+		}
+		case "getProjects": {
+			const projects = await store.client?.listProjects().catch(() => []);
+			return streamDeck.ui.sendToPropertyInspector({
+				event: "getProjects",
+				items: [{ label: t("All projects"), value: "" }, ...(projects ?? []).map((p) => ({ label: p.icon ? `${p.icon}  ${p.name}` : p.name, value: p.id }))],
 			});
 		}
 		case "loginStatus":

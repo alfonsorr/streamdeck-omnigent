@@ -20,6 +20,8 @@ export type GlobalSettings = {
 	userEmail?: string;
 	/** "safe": tocar=abrir, mantener=aprobar, doble=denegar. "fast": tocar=aprobar, mantener=denegar. */
 	approvalMode?: "safe" | "fast";
+	/** Opcional: limita el plugin a las sesiones de este proyecto (id). Vacío = todas. */
+	projectId?: string;
 	/** Minutos que una sesión inactiva sigue apareciendo en el panel. */
 	activeMinutes?: number;
 	/** Ruta del CLI de Databricks si no está en el PATH habitual. */
@@ -36,6 +38,15 @@ export interface SessionSummary {
 	pendingCount: number;
 	pendingRevision: number;
 	updatedAt: number;
+	/** Proyecto de Omnigent al que pertenece la sesión (si lo hay). */
+	projectId: string | null;
+}
+
+/** Proyecto de Omnigent (carpeta de la barra lateral); `icon` es su emoji. */
+export interface Project {
+	id: string;
+	name: string;
+	icon?: string;
 }
 
 export interface PendingApproval {

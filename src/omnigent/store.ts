@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 
 import { accessKey, createAccess, unconfiguredMessage } from "./access";
 import { AuthError, OmnigentClient } from "./client";
-import { levelOf, type GlobalSettings, type Level, type PendingApproval, type SessionSummary } from "./types";
+import { levelOf, type GlobalSettings, type Project, type Level, type PendingApproval, type SessionSummary } from "./types";
 import { t } from "./i18n";
 
 export type StoreStatus = "unconfigured" | "error" | "ok";
@@ -18,6 +18,8 @@ export interface Snapshot {
 	sessions: SessionSummary[];
 	/** Aprobación pendiente por id de sesión. */
 	approvals: Map<string, PendingApproval>;
+	/** Proyectos conocidos por id (nombre e icono), para pintar el icono en cada hueco. */
+	projects: Map<string, Project>;
 	counts: Record<Level, number>;
 }
 
@@ -38,6 +40,8 @@ export class Store extends EventEmitter {
 	#retained = 0;
 	#timer?: NodeJS.Timeout;
 	#polling = false;
+	#projects = new Map<string, Project>();
+	#projectsAt = 0;
 	#approvalCache = new Map<string, { revision: number; approval?: PendingApproval }>();
 	snapshot: Snapshot = emptySnapshot("unconfigured", "");
 
@@ -60,6 +64,8 @@ export class Store extends EventEmitter {
 			const access = createAccess(settings);
 			this.#client = access ? new OmnigentClient(access) : undefined;
 			this.#approvalCache.clear();
+			this.#projects = new Map();
+			this.#projectsAt = 0;
 			this.snapshot = access ? emptySnapshot("error", t("Connecting…")) : emptySnapshot("unconfigured", unconfiguredMessage(settings));
 			this.emit("update");
 		}
@@ -116,7 +122,10 @@ export class Store extends EventEmitter {
 			this.emit("update");
 			return this.snapshot;
 		}
-		const all = await client.listSessions();
+		const wanted = this.#settings.projectId?.trim();
+		const found = (await client.listSessions()).filter((s) => !wanted || s.projectId === wanted);
+		await this.#loadProjects(client, found);
+		const all = found;
 		const cutoff = Date.now() / 1000 - (this.#settings.activeMinutes ?? 60) * 60;
 		const sessions = all
 			.filter((s) => levelOf(s) !== "idle" || s.updatedAt >= cutoff)
@@ -134,7 +143,7 @@ export class Store extends EventEmitter {
 					c = { revision: s.pendingRevision, approval: await client.pendingApproval(s.id) };
 					this.#approvalCache.set(s.id, c);
 				} catch (e) {
-					this.log.warn(`No se pudo leer la aprobación de ${s.id}: ${(e as Error).message}`);
+					this.log.warn(`Could not read the approval of ${s.id}: ${(e as Error).message}`);
 					continue;
 				}
 			}
@@ -143,9 +152,21 @@ export class Store extends EventEmitter {
 
 		const counts: Record<Level, number> = { pending: 0, failed: 0, running: 0, waiting: 0, idle: 0 };
 		for (const s of sessions) counts[levelOf(s)]++;
-		this.snapshot = { status: "ok", host: client.label, sessions, approvals, counts };
+		this.snapshot = { status: "ok", host: client.label, sessions, approvals, projects: this.#projects, counts };
 		this.emit("update");
 		return this.snapshot;
+	}
+
+	/** Los proyectos cambian poco: se piden como mucho una vez por minuto, o antes si aparece una sesión de un proyecto desconocido. */
+	async #loadProjects(client: OmnigentClient, sessions: SessionSummary[]): Promise<void> {
+		const unknown = sessions.some((s) => s.projectId && !this.#projects.has(s.projectId));
+		if (!unknown && Date.now() - this.#projectsAt < 60_000) return;
+		this.#projectsAt = Date.now();
+		try {
+			this.#projects = new Map((await client.listProjects()).map((p) => [p.id, p]));
+		} catch (e) {
+			this.log.warn(`Could not read the projects: ${(e as Error).message}`); // no es crítico: solo se pierde el icono
+		}
 	}
 
 	#fail(e: unknown): void {
@@ -162,6 +183,7 @@ function emptySnapshot(status: StoreStatus, message: string): Snapshot {
 		message,
 		sessions: [],
 		approvals: new Map(),
+		projects: new Map(),
 		counts: { pending: 0, failed: 0, running: 0, waiting: 0, idle: 0 },
 	};
 }

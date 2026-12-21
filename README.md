@@ -6,7 +6,7 @@ Stream Deck plugin (SDK 3, Node 24, Stream Deck ≥ 7.1) to keep an eye on your 
 
 - **Omnigent** (hub): global indicator. Amber with a number = sessions waiting for your OK; red = failures; green = working; grey = idle.
   Tap: opens the sessions panel. Hold: opens the Omnigent app.
-- **Session**: a slot that shows one active session (those that need attention come first). Sessions are assigned by key position on the deck.
+- **Session**: a slot that shows one active session (those that need attention come first). Sessions are assigned by key position on the deck. If the session belongs to a project, the project's icon (emoji) is drawn at the bottom right.
 - **Back**: returns to the previous profile.
 
 Bundled profiles (sessions panel): Standard 5×3, Mini 3×2 and XL 8×4 (`scripts/build-profiles.mjs`).
@@ -30,6 +30,8 @@ Put the «Omnigent» action on a key and pick the **Server** in its settings:
 | **Databricks** | *Databricks profile* (listed from `~/.databrickscfg`, no default) and/or *Workspace URL* | **Sign in** button in the settings: OAuth (PKCE) login in the browser, no CLI needed. The session is stored in the macOS Keychain (elsewhere, a 0600 file in `~/.config/streamdeck-omnigent`) and refreshed automatically. Without its own session, and if a profile is set, it falls back to the token from `databricks auth token --profile <profile>`. API at `<workspace>/api/2.0/omnigent` |
 | **Omnigent with accounts or SSO** | *Server URL* | Reuses the session saved by `omni login <url>` in `~/.omnigent/auth_tokens.json` (`Authorization: Bearer`). If it expires, run `omni login` again |
 | **Omnigent local or behind a proxy** | *Server URL* and, optionally, *Email* | No token. With *Email* it sends `X-Forwarded-Email` (only useful if the server trusts that header) |
+
+**Project filter (optional):** the *Project* setting limits everything (counters, panel, approvals) to the sessions of one project. Leave it on «All projects» to see every session.
 
 Links: `omnigent://<host>/c/<id>` opens the desktop app. If the server cannot be expressed that way (it has a base path, or is plain `http` on a non-local host), the web URL is opened in the browser instead.
 

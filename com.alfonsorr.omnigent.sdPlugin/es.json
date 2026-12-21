@@ -77,6 +77,7 @@
 		"working": "trabajando",
 		"{d} d ago": "hace {d} d",
 		"{h} h ago": "hace {h} h",
-		"{m} min ago": "hace {m} min"
+		"{m} min ago": "hace {m} min",
+		"All projects": "Todos los proyectos"
 	}
 }

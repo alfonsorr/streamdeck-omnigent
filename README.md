@@ -12,6 +12,10 @@ Stream Deck plugin (SDK 3, Node 24, Stream Deck ≥ 7.1) to keep an eye on your 
 Bundled profiles (sessions panel): Standard 5×3, Mini 3×2 and XL 8×4 (`scripts/build-profiles.mjs`).
 On other models, place «Session» actions on any page yourself (set each one's *Project* if you want).
 
+### When the Databricks session expires
+
+You do not need the settings panel open. If the session is missing or expired (for example days later), the «Omnigent» key turns amber with *Sign-in required / Tap to sign in*. Tap it: the browser opens for the OAuth login, exactly like the **Sign in** button in the settings, and the key shows *Waiting for the browser…* until you finish. When it succeeds the key goes back to normal by itself. In a sessions panel, the first Session slot shows and handles the same prompt. Other server types only show the error (run `omni login`). Holding the key still opens the app.
+
 ### Approvals («Approvals» setting)
 
 | Mode | Tap | Hold | Double tap |

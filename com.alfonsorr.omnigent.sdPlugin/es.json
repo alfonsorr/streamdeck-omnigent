@@ -79,6 +79,9 @@
 		"{m} min ago": "hace {m} min",
 		"All projects": "Todos los proyectos",
 		"YOUR TURN": "TE ESPERA",
-		"Same as the panel": "Igual que el panel"
+		"Same as the panel": "Igual que el panel",
+		"Sign-in required": "Falta iniciar sesión",
+		"Tap to sign in": "Toca para iniciar",
+		"Could not connect to {label} ({why})": "No se pudo conectar con {label} ({why})"
 	}
 }

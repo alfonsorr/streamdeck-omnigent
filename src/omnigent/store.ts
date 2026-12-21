@@ -12,6 +12,8 @@ export interface Snapshot {
 	message?: string;
 	/** Versión corta del mensaje, para la tecla. */
 	shortMessage?: string;
+	/** El error se arregla iniciando sesión desde el plugin: la tecla lo ofrece al pulsarla. */
+	canLogin?: boolean;
 	/** Servidor al que está conectado (texto para mostrar). */
 	host?: string;
 	/** Sesiones activas, ordenadas por urgencia. */
@@ -45,6 +47,18 @@ export class Store extends EventEmitter {
 	#approvalCache = new Map<string, { revision: number; approval?: PendingApproval }>();
 	snapshot: Snapshot = emptySnapshot("unconfigured", "");
 	#panelProject: string | undefined;
+	#signingIn = false;
+
+	/** Hay un login del navegador en curso (las teclas lo muestran en vez del error). */
+	get signingIn(): boolean {
+		return this.#signingIn;
+	}
+
+	set signingIn(value: boolean) {
+		if (value === this.#signingIn) return;
+		this.#signingIn = value;
+		this.emit("update");
+	}
 
 	/** Proyecto que muestra el panel de sesiones: el de la tecla «Omnigent» que lo abrió (undefined = todos). */
 	get panelProject(): string | undefined {
@@ -191,7 +205,7 @@ export class Store extends EventEmitter {
 	#fail(e: unknown): void {
 		const message = e instanceof AuthError ? e.message : t("No connection: {error}", { error: (e as Error).message });
 		this.log.warn(message);
-		this.snapshot = { ...emptySnapshot("error", message), shortMessage: e instanceof AuthError ? e.short : t("No connection"), host: this.snapshot.host };
+		this.snapshot = { ...emptySnapshot("error", message), shortMessage: e instanceof AuthError ? e.short : t("No connection"), canLogin: e instanceof AuthError && e.canLogin, host: this.snapshot.host };
 		this.emit("update");
 	}
 }

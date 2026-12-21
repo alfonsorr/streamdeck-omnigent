@@ -6,7 +6,11 @@ export { AuthError };
 
 /** Cliente de la API REST de Omnigent. La forma de llegar al servidor y de identificarse la aporta `Access`. */
 export class OmnigentClient {
-	constructor(readonly access: Access) {}
+	/** `fetchImpl` solo se cambia en los tests. */
+	constructor(
+		readonly access: Access,
+		private readonly fetchImpl: typeof fetch = fetch,
+	) {}
 
 	get label(): string {
 		return this.access.label;
@@ -14,10 +18,10 @@ export class OmnigentClient {
 
 	async #fetch(url: string, init: RequestInit): Promise<Response> {
 		try {
-			return await fetch(url, init);
+			return await this.fetchImpl(url, init);
 		} catch (e: any) {
-			const why = e?.cause?.code ?? e?.name ?? "error de red";
-			throw new Error(`No se pudo conectar con ${this.access.label} (${why})`);
+			const why = e?.cause?.code ?? e?.name ?? "network error";
+			throw new Error(t("Could not connect to {label} ({why})", { label: this.access.label, why }));
 		}
 	}
 
@@ -36,7 +40,7 @@ export class OmnigentClient {
 		});
 		if ((res.status >= 300 && res.status < 400) || res.status === 401 || res.status === 403) {
 			this.access.invalidate();
-			throw new AuthError(t("The server rejected access ({status}) to {label}", { status: res.status, label: this.access.label }), t("Access rejected"));
+			throw new AuthError(t("The server rejected access ({status}) to {label}", { status: res.status, label: this.access.label }), t("Access rejected"), !!this.access.canSignIn);
 		}
 		if (!res.ok) throw new Error(`HTTP ${res.status} en ${path}: ${(await res.text()).slice(0, 160)}`);
 		return (await res.json()) as T;

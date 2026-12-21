@@ -9,7 +9,8 @@ import { t } from "../omnigent/i18n";
 type State = "none" | "waiting" | "ok" | "error";
 let running = false;
 
-const send = (state: State, text: string) => streamDeck.ui.sendToPropertyInspector({ event: "loginStatus", state, text });
+// With the settings panel closed there is nobody to answer: a key press can start the login too.
+const send = (state: State, text: string) => streamDeck.ui.sendToPropertyInspector({ event: "loginStatus", state, text }).catch(() => {});
 const workspace = () => resolveWorkspace({ profile: store.settings.profile, workspaceUrl: store.settings.workspaceUrl });
 
 async function whoAmI(host: string, token: string): Promise<string | undefined> {
@@ -36,6 +37,7 @@ export async function startLogin(): Promise<void> {
 	const host = await workspace();
 	if (!host) return void (await send("error", t("Pick a profile or type the workspace URL")));
 	running = true;
+	store.signingIn = true;
 	try {
 		await send("waiting", t("Waiting for the browser…"));
 		const session = await login(host, { open: (url) => streamDeck.system.openUrl(url) });
@@ -52,6 +54,7 @@ export async function startLogin(): Promise<void> {
 		await send("error", (e as Error).message);
 	} finally {
 		running = false;
+		store.signingIn = false;
 	}
 }
 

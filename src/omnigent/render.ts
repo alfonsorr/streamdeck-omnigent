@@ -96,10 +96,17 @@ export function slotImage(s: SessionSummary, approval: PendingApproval | undefin
 	);
 }
 
-export function hubImage(snap: Snapshot): string {
+export function hubImage(snap: Snapshot, signingIn = false): string {
 	const head = `<text x="72" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#E2E8F0">Omnigent</text>`;
 	if (snap.status === "unconfigured") {
 		return svg(head + `<circle cx="72" cy="78" r="30" fill="none" stroke="${COLOR.idle}" stroke-width="6"/>` + `<text x="72" y="84" text-anchor="middle" font-size="26" font-weight="700" fill="${COLOR.idle}">?</text>` + `<text x="72" y="132" text-anchor="middle" font-size="12" fill="#94A3B8">${esc(t("Set up"))}</text>`);
+	}
+	if (signingIn) {
+		return svg(head + `<circle cx="72" cy="70" r="26" fill="none" stroke="${COLOR.pending}" stroke-width="6" stroke-dasharray="14 8"/>` + `<text x="72" y="80" text-anchor="middle" font-size="30" font-weight="700" fill="${COLOR.pending}">…</text>` + lines(wrap(t("Waiting for the browser…"), 18, 2), 72, 123, 12, "#CBD5E1", 600, 1.15).replace(/<text /g, '<text text-anchor="middle" '));
+	}
+	if (snap.status === "error" && snap.canLogin) {
+		// La sesión de Databricks falta o caducó: un toque abre el navegador para iniciar sesión.
+		return svg(head + `<circle cx="72" cy="70" r="26" fill="none" stroke="${COLOR.pending}" stroke-width="6"/>` + `<text x="72" y="80" text-anchor="middle" font-size="30" font-weight="700" fill="${COLOR.pending}">!</text>` + [t("Sign-in required"), t("Tap to sign in")].map((l, i) => `<text x="72" y="${123 + i * 14}" text-anchor="middle" font-size="12" font-weight="600" fill="${i ? COLOR.pending : "#CBD5E1"}">${esc(wrap(l, 20, 1)[0])}</text>`).join(""));
 	}
 	if (snap.status === "error" && !snap.sessions.length) {
 		const msg = wrap(snap.shortMessage ?? snap.message ?? t("No connection"), 18, 2);

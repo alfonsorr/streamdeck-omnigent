@@ -1,7 +1,8 @@
 import streamDeck, { action, DidReceiveSettingsEvent, KeyDownEvent, KeyUpEvent, SingletonAction, WillAppearEvent, WillDisappearEvent } from "@elgato/streamdeck";
 
-import { emptySlot, slotImage } from "../omnigent/render";
+import { emptySlot, hubImage, slotImage } from "../omnigent/render";
 import { levelOf, type ActionSettings, type PendingApproval } from "../omnigent/types";
+import { startLogin } from "./login";
 import { DOUBLE_TAP_MS, LONG_PRESS_MS, openInApp, store } from "./shared";
 import { t } from "../omnigent/i18n";
 
@@ -70,12 +71,20 @@ export class SessionSlot extends SingletonAction {
 		return { session, approval: session ? view.approvals.get(session.id) : undefined };
 	}
 
+	/** Sin sesión de Databricks, el primer hueco del panel (y solo él) ofrece iniciar sesión. */
+	#asksLogin(k: Key): boolean {
+		const s = store.snapshot;
+		const first = [...this.#keys.values()].filter((o) => o.deviceId === k.deviceId).sort((a, b) => a.row - b.row || a.column - b.column)[0];
+		return first === k && (store.signingIn || (s.status === "error" && !!s.canLogin));
+	}
+
 	async #render(): Promise<void> {
 		const fast = store.settings.approvalMode === "fast";
 		const hint = fast ? t("tap=yes · hold=no") : t("hold=yes · double=no");
 		await Promise.all(
 			[...this.#keys.values()].map((k) => {
 				const { session, approval } = this.#assigned(k);
+				if (this.#asksLogin(k)) return k.action.setImage(hubImage(store.snapshot, store.signingIn));
 				return k.action.setImage(session ? slotImage(session, approval, hint, session.projectId ? store.snapshot.projects.get(session.projectId)?.icon : undefined) : emptySlot());
 			}),
 		);
@@ -114,6 +123,7 @@ export class SessionSlot extends SingletonAction {
 
 	async #gesture(k: Key, g: "tap" | "long" | "double"): Promise<void> {
 		const { session, approval } = this.#assigned(k);
+		if (this.#asksLogin(k)) return void (store.signingIn ? undefined : await startLogin());
 		streamDeck.logger.info(`Gesture ${g} at (${k.column},${k.row}): session ${session?.id ?? "none"}${approval ? " with approval" : ""}`);
 		if (!session) return void (await k.action.showAlert());
 		if (approval && levelOf(session) === "pending") {

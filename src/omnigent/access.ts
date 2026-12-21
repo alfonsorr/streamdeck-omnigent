@@ -17,6 +17,8 @@ export class AuthError extends Error {
 	constructor(
 		message: string,
 		readonly short?: string,
+		/** El plugin puede arreglarlo él mismo con su login (solo Databricks): la tecla ofrece iniciar sesión al pulsarla. */
+		readonly canLogin = false,
 	) {
 		super(message);
 	}
@@ -34,6 +36,8 @@ export interface Access {
 	headers(): Promise<Record<string, string>>;
 	/** El servidor rechazó las credenciales: descarta lo que haya en caché. */
 	invalidate(): void;
+	/** Las credenciales de este servidor se pueden renovar con el login propio del plugin (OAuth de Databricks). */
+	readonly canSignIn?: boolean;
 }
 
 const trim = (u: string) => u.trim().replace(/\/+$/, "");
@@ -70,6 +74,7 @@ export async function resolveWorkspace(o: DatabricksOptions): Promise<string | u
  */
 export class DatabricksAccess implements Access {
 	readonly kind = "databricks" as const;
+	readonly canSignIn = true;
 	#cli?: { value: string; expires: number };
 	#own?: Session;
 	#refreshing?: Promise<Session | undefined>;
@@ -145,7 +150,7 @@ export class DatabricksAccess implements Access {
 		}
 		if (token) return { Authorization: `Bearer ${token}` };
 		if (this.opts.profile) return { Authorization: `Bearer ${await this.#cliToken()}` };
-		throw new AuthError(t("No session for this workspace. Press «Sign in» in the settings"), t("No session: settings"));
+		throw new AuthError(t("No session for this workspace. Press «Sign in» in the settings"), t("No session: settings"), true);
 	}
 
 	invalidate() {
@@ -168,10 +173,10 @@ async function runDatabricksCli(args: string[], cliPath: string | undefined, pro
 		}
 	}
 	const stderr = String(last?.stderr ?? last?.message ?? last).trim();
-	if (last?.code === "ENOENT") throw new AuthError(t("No own session and the Databricks CLI was not found. Press «Sign in» in the settings"), t("No session: settings"));
+	if (last?.code === "ENOENT") throw new AuthError(t("No own session and the Databricks CLI was not found. Press «Sign in» in the settings"), t("No session: settings"), true);
 	// Refresh token caducado o perfil sin login: el CLI lo explica en varias líneas y la primera no dice qué hacer.
 	if (/refresh token|auth login|invalid_grant|not logged|cannot configure default credentials/i.test(stderr)) {
-		throw new AuthError(t("No session in profile '{profile}'. Press «Sign in» in the settings or run: databricks auth login --profile {profile}", { profile }), t("No session: sign in"));
+		throw new AuthError(t("No session in profile '{profile}'. Press «Sign in» in the settings or run: databricks auth login --profile {profile}", { profile }), t("No session: sign in"), true);
 	}
 	throw new AuthError(stderr.split("\n")[0] || t("Could not run the Databricks CLI"), t("CLI error"));
 }

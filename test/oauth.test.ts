@@ -153,6 +153,12 @@ describe("DatabricksAccess con sesión propia", () => {
 		await assert.rejects(new DatabricksAccess({ workspaceUrl: host }, store).headers(), /Sign in/);
 		await assert.rejects(new DatabricksAccess({}, store).headers(), /Workspace missing/);
 	});
+
+	it("tecla: sin sesión se puede arreglar con el login propio; un perfil inexistente no", async () => {
+		const store = new FileStore(path.join(dir, "e.json"));
+		await assert.rejects(new DatabricksAccess({ workspaceUrl: host }, store).headers(), (e: any) => e instanceof AuthError && e.canLogin === true);
+		await assert.rejects(new DatabricksAccess({}, store).headers(), (e: any) => e instanceof AuthError && e.canLogin === false);
+	});
 });
 
 describe("Almacén de sesiones", () => {

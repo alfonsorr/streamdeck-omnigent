@@ -1,48 +1,51 @@
-# Omnigent para Stream Deck
+# Omnigent for Stream Deck
 
-Plugin (SDK 3, Node 24, Stream Deck ≥ 7.1) para supervisar tus sesiones de Omnigent desplegado en Databricks.
+Stream Deck plugin (SDK 3, Node 24, Stream Deck ≥ 7.1) to keep an eye on your [Omnigent](https://omnigent.ai) sessions, including servers deployed on Databricks.
 
-## Acciones
+> The plugin's on-key texts and settings panel are currently in Spanish. Labels are shown below as they appear, with an English gloss.
 
-- **Omnigent** (hub): indicador global. Ámbar con número = sesiones que esperan tu OK; rojo = fallos; verde = trabajando; gris = calma.
-  Toque corto: abre el panel de sesiones. Mantener: abre la app de Omnigent.
-- **Sesión**: hueco que muestra una sesión activa (las que piden atención primero). Se reparte por posición en el deck.
-- **Volver**: regresa al perfil anterior.
+## Actions
 
-Perfiles incluidos (panel de sesiones): Standard 5×3, Mini 3×2 y XL 8×4 (`scripts/build-profiles.mjs`).
-En otros modelos, coloca tú acciones «Sesión» en cualquier página.
+- **Omnigent** (hub): global indicator. Amber with a number = sessions waiting for your OK; red = failures; green = working; grey = idle.
+  Tap: opens the sessions panel. Hold: opens the Omnigent app.
+- **Sesión** (Session): a slot that shows one active session (those that need attention come first). Sessions are assigned by key position on the deck.
+- **Volver** (Back): returns to the previous profile.
 
-### Aprobaciones (ajuste «Aprobaciones»)
+Bundled profiles (sessions panel): Standard 5×3, Mini 3×2 and XL 8×4 (`scripts/build-profiles.mjs`).
+On other models, place «Sesión» actions on any page yourself.
 
-| Modo | Tocar | Mantener | Doble toque |
+### Approvals («Aprobaciones» setting)
+
+| Mode | Tap | Hold | Double tap |
 |---|---|---|---|
-| Seguro (por defecto) | abre la sesión en la app | **aprueba** | **deniega** |
-| Rápido | **aprueba** | **deniega** | – |
+| Safe (default) | opens the session in the app | **approves** | **declines** |
+| Fast | **approves** | **declines** | – |
 
-## Configuración
+Approve/decline calls `POST /v1/sessions/{id}/elicitations/{id}/resolve`, taken from the Omnigent source. It has not been verified against a real pending approval yet.
 
-Pon la acción «Omnigent» en una tecla y elige el **Servidor** en sus ajustes:
+## Configuration
 
-| Tipo | Qué rellenar | Cómo se identifica |
+Put the «Omnigent» action on a key and pick the **Servidor** (Server) in its settings:
+
+| Type | Fields | How it authenticates |
 |---|---|---|
-| **Databricks** | *Perfil Databricks* (lista de `~/.databrickscfg`; sin valor por defecto) y/o *Workspace URL* | Botón **Iniciar sesión** en los ajustes: login OAuth (PKCE) en el navegador, sin CLI. La sesión se guarda en el llavero de macOS (en otros sistemas, fichero 0600 en `~/.config/streamdeck-omnigent`) y se renueva sola. Si no hay sesión propia y hay perfil, cae al token de `databricks auth token --profile <perfil>`. API en `<workspace>/api/2.0/omnigent` |
-| **Omnigent con cuentas o SSO** | *URL del servidor* | Reutiliza la sesión que guarda `omni login <url>` en `~/.omnigent/auth_tokens.json` (`Authorization: Bearer`). Si caduca, repite `omni login` |
-| **Omnigent local o tras proxy** | *URL del servidor* y, opcional, *Email* | Sin token. Con *Email* envía `X-Forwarded-Email` (solo sirve si el servidor confía en esa cabecera) |
+| **Databricks** | *Perfil Databricks* (Databricks profile; listed from `~/.databrickscfg`, no default) and/or *Workspace URL* | **Iniciar sesión** (Sign in) button in the settings: OAuth (PKCE) login in the browser, no CLI needed. The session is stored in the macOS Keychain (elsewhere, a 0600 file in `~/.config/streamdeck-omnigent`) and refreshed automatically. Without its own session, and if a profile is set, it falls back to the token from `databricks auth token --profile <profile>`. API at `<workspace>/api/2.0/omnigent` |
+| **Omnigent with accounts or SSO** | *URL del servidor* (Server URL) | Reuses the session saved by `omni login <url>` in `~/.omnigent/auth_tokens.json` (`Authorization: Bearer`). If it expires, run `omni login` again |
+| **Omnigent local or behind a proxy** | *URL del servidor* (Server URL) and, optionally, *Email* | No token. With *Email* it sends `X-Forwarded-Email` (only useful if the server trusts that header) |
 
-Enlaces: `omnigent://<host>/c/<id>` abre la app de escritorio. Si el servidor no se puede expresar así (tiene ruta base, o es `http`
-en un host que no es local) se abre la URL web en el navegador.
+Links: `omnigent://<host>/c/<id>` opens the desktop app. If the server cannot be expressed that way (it has a base path, or is plain `http` on a non-local host), the web URL is opened in the browser instead.
 
-## Desarrollo
+## Development
 
 ```bash
 npm install
-npm run link      # una vez: enlaza el plugin con la app de Stream Deck
-npm run watch     # recompila y reinicia el plugin al guardar (hot reload)
-npm run smoke -- databricks <perfil>   # prueba la API sin Stream Deck (también: omnigent <url> | proxy <url> [email])
-npm run preview   # vuelca las teclas a /tmp/omnigent-preview/*.svg
-npm run login -- <workspace-url|perfil>   # login OAuth desde terminal (mismo almacén que el botón)
-npm test          # tests de OAuth, sesiones y perfiles
+npm run link      # once: link the plugin with the Stream Deck app
+npm run watch     # rebuild and restart the plugin on save (hot reload)
+npm run smoke -- databricks <profile>   # exercise the API without a Stream Deck (also: omnigent <url> | proxy <url> [email])
+npm run preview   # dump the keys to /tmp/omnigent-preview/*.svg
+npm run login -- <workspace-url|profile>   # OAuth login from the terminal (same store as the button)
+npm test          # tests for OAuth, sessions and profiles
 npm run validate
 ```
 
-Logs: `~/Library/Logs/ElgatoStreamDeck/com.alfonsorr.omnigent0.log` y `com.alfonsorr.omnigent.sdPlugin/logs/`.
+Logs: `~/Library/Logs/ElgatoStreamDeck/com.alfonsorr.omnigent0.log` and `com.alfonsorr.omnigent.sdPlugin/logs/`.

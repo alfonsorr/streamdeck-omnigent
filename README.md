@@ -35,7 +35,7 @@ Put the «Omnigent» action on a key and pick the **Server** in its settings:
 | **Omnigent with accounts or SSO** | *Server URL* | Reuses the session saved by `omni login <url>` in `~/.omnigent/auth_tokens.json` (`Authorization: Bearer`). If it expires, run `omni login` again |
 | **Omnigent local or behind a proxy** | *Server URL* and, optionally, *Email* | No token. With *Email* it sends `X-Forwarded-Email` (only useful if the server trusts that header) |
 
-**Project scope (optional, per key):** each «Omnigent» key has its own *Project* setting (not shared between keys). Its counters only count that project's sessions, and tapping it opens the panel showing that project's sessions. «All projects» is the default. So you can place several «Omnigent» keys, one per project.
+**Project scope (optional, per key):** each «Omnigent» key has its own *Project* setting (not shared between keys). Its counters only count that project's sessions, and tapping it opens the panel showing that project's sessions. When a project is chosen, its icon is drawn faintly in the key's background, like on the session slots. «All projects» is the default. So you can place several «Omnigent» keys, one per project.
 
 Links: `omnigent://<host>/c/<id>` opens the desktop app. If the server cannot be expressed that way (it has a base path, or is plain `http` on a non-local host), the web URL is opened in the browser instead.
 

@@ -72,6 +72,6 @@ export class OmnigentHub extends SingletonAction {
 	}
 
 	async #render(): Promise<void> {
-		await Promise.all([...this.#keys.values()].map((k) => k.action.setImage(hubImage(store.view(k.projectId), store.signingIn))));
+		await Promise.all([...this.#keys.values()].map((k) => k.action.setImage(hubImage(store.view(k.projectId), store.signingIn, k.projectId ? store.snapshot.projects.get(k.projectId)?.icon : undefined))));
 	}
 }

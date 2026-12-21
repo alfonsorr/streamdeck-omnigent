@@ -96,8 +96,8 @@ export function slotImage(s: SessionSummary, approval: PendingApproval | undefin
 	);
 }
 
-export function hubImage(snap: Snapshot, signingIn = false): string {
-	const head = `<text x="72" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#E2E8F0">Omnigent</text>`;
+export function hubImage(snap: Snapshot, signingIn = false, projectIcon?: string): string {
+	const head = projectWatermark(projectIcon) + `<text x="72" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#E2E8F0">Omnigent</text>`;
 	if (snap.status === "unconfigured") {
 		return svg(head + `<circle cx="72" cy="78" r="30" fill="none" stroke="${COLOR.idle}" stroke-width="6"/>` + `<text x="72" y="84" text-anchor="middle" font-size="26" font-weight="700" fill="${COLOR.idle}">?</text>` + `<text x="72" y="132" text-anchor="middle" font-size="12" fill="#94A3B8">${esc(t("Set up"))}</text>`);
 	}

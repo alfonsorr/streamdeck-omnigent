@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+	<head lang="es">
+		<title>Ajustes de Omnigent</title>
+		<meta charset="utf-8" />
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+	</head>
+	<body>
+		<sdpi-item label="Servidor">
+			<sdpi-select setting="serverKind" global default="databricks">
+				<option value="databricks">Databricks (perfil del CLI)</option>
+				<option value="omnigent">Omnigent con cuentas o SSO (omni login)</option>
+				<option value="proxy">Omnigent local o tras proxy (sin token)</option>
+			</sdpi-select>
+		</sdpi-item>
+
+		<!-- Cada campo solo se muestra para los tipos de servidor de data-kinds -->
+		<sdpi-item label="Perfil Databricks" data-kinds="databricks">
+			<sdpi-select setting="profile" global datasource="getProfiles" show-refresh loading="Leyendo perfiles…" placeholder="Elige un perfil"></sdpi-select>
+		</sdpi-item>
+		<sdpi-item label="Workspace URL" data-kinds="databricks">
+			<sdpi-textfield setting="workspaceUrl" global placeholder="https://… (opcional si eliges perfil)"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="Sesión" data-kinds="databricks">
+			<div style="display: flex; gap: 6px">
+				<sdpi-button id="login">Iniciar sesión</sdpi-button>
+				<sdpi-button id="logout">Cerrar sesión</sdpi-button>
+			</div>
+			<div id="loginStatus" style="margin-top: 6px; font-size: 12px; opacity: 0.85"></div>
+		</sdpi-item>
+		<sdpi-item label="Ruta CLI (opcional)" data-kinds="databricks">
+			<sdpi-textfield setting="cliPath" global placeholder="si databricks no está en /opt/homebrew/bin"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="URL del servidor" data-kinds="omnigent proxy">
+			<sdpi-textfield setting="serverUrl" global placeholder="http://127.0.0.1:6767"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="Email" data-kinds="proxy">
+			<sdpi-textfield setting="userEmail" global placeholder="opcional: se envía como X-Forwarded-Email"></sdpi-textfield>
+		</sdpi-item>
+
+		<sdpi-item label="Aprobaciones">
+			<sdpi-select setting="approvalMode" global default="safe">
+				<option value="safe">Seguro: tocar = abrir, mantener = aprobar, doble toque = denegar</option>
+				<option value="fast">Rápido: tocar = aprobar, mantener = denegar</option>
+			</sdpi-select>
+		</sdpi-item>
+		<sdpi-item label="Recientes (min)">
+			<sdpi-range setting="activeMinutes" global min="5" max="240" step="5" default="60" showlabels></sdpi-range>
+		</sdpi-item>
+
+		<script>
+			// Sin valor guardado se asume "databricks", igual que el plugin.
+			function showFieldsFor(kind) {
+				kind = kind || "databricks";
+				document.querySelectorAll("[data-kinds]").forEach((el) => {
+					el.style.display = el.dataset.kinds.split(" ").includes(kind) ? "" : "none";
+				});
+			}
+
+			// `valuechange` lo emite el componente cada vez que cambia su valor: al elegir otra opción y
+			// también cuando se carga el valor guardado en los ajustes globales (el `change` nativo no sale del componente).
+			const select = document.querySelector('sdpi-select[setting="serverKind"]');
+			select.addEventListener("valuechange", () => showFieldsFor(select.value));
+			showFieldsFor(select.value);
+
+			// Sesión propia de Databricks: los botones hablan con el plugin y éste responde con el estado.
+			const client = window.SDPIComponents && window.SDPIComponents.streamDeckClient;
+			const statusEl = document.getElementById("loginStatus");
+			const COLORS = { ok: "#4ade80", error: "#f87171", waiting: "#fbbf24", none: "inherit" };
+			const toPlugin = (event) => client && client.send("sendToPlugin", { event }).catch(() => {});
+			document.getElementById("login").addEventListener("click", () => toPlugin("login"));
+			document.getElementById("logout").addEventListener("click", () => toPlugin("logout"));
+			if (client) {
+				client.sendToPropertyInspector.subscribe((ev) => {
+					const p = ev && ev.payload;
+					if (!p || p.event !== "loginStatus") return;
+					statusEl.textContent = p.text || "";
+					statusEl.style.color = COLORS[p.state] || "inherit";
+				});
+				toPlugin("loginStatus");
+			}
+		</script>
+	</body>
+</html>

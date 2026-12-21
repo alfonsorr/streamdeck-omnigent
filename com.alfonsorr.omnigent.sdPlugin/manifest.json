@@ -1,0 +1,97 @@
+{
+	"Name": "Omnigent",
+	"Version": "0.1.0.0",
+	"Author": "Alfonso Roa",
+	"Actions": [
+		{
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/hub/key",
+					"TitleAlignment": "middle"
+				}
+			],
+			"Icon": "imgs/actions/hub/icon",
+			"Name": "Omnigent",
+			"UUID": "com.alfonsorr.omnigent.hub",
+			"Tooltip": "Estado global de Omnigent. Toca: abre el panel de sesiones. Mantén: abre la app.",
+			"PropertyInspectorPath": "ui/settings.html"
+		},
+		{
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/hub/key",
+					"TitleAlignment": "middle"
+				}
+			],
+			"Icon": "imgs/actions/hub/icon",
+			"Name": "Sesión",
+			"UUID": "com.alfonsorr.omnigent.slot",
+			"Tooltip": "Muestra una sesión activa de Omnigent y permite aprobar o denegar sus peticiones."
+		},
+		{
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/hub/key",
+					"TitleAlignment": "middle"
+				}
+			],
+			"Icon": "imgs/actions/hub/icon",
+			"Name": "Volver",
+			"UUID": "com.alfonsorr.omnigent.back",
+			"Tooltip": "Vuelve al perfil anterior."
+		}
+	],
+	"Category": "Omnigent",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Supervisa y controla tus sesiones de Omnigent desde el Stream Deck.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		},
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "enabled"
+	},
+	"UUID": "com.alfonsorr.omnigent",
+	"Profiles": [
+		{
+			"Name": "profiles/Omnigent",
+			"DeviceType": 0,
+			"AutoInstall": true,
+			"DontAutoSwitchWhenInstalled": true
+		},
+		{
+			"Name": "profiles/Omnigent Mini",
+			"DeviceType": 1,
+			"AutoInstall": true,
+			"DontAutoSwitchWhenInstalled": true
+		},
+		{
+			"Name": "profiles/Omnigent XL",
+			"DeviceType": 2,
+			"AutoInstall": true,
+			"DontAutoSwitchWhenInstalled": true
+		}
+	]
+}

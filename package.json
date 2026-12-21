@@ -1,0 +1,37 @@
+{
+	"name": "streamdeck-omnigent",
+	"private": true,
+	"version": "0.1.0",
+	"description": "Plugin de Stream Deck (SDK 3) para supervisar sesiones de Omnigent",
+	"scripts": {
+		"profiles": "node scripts/build-profiles.mjs",
+		"build": "npm run profiles && rollup -c",
+		"watch": "npm run profiles && rollup -c -w --watch.onEnd=\"streamdeck restart com.alfonsorr.omnigent\"",
+		"validate": "streamdeck validate com.alfonsorr.omnigent.sdPlugin",
+		"link": "streamdeck link com.alfonsorr.omnigent.sdPlugin",
+		"smoke": "tsx scripts/smoke.ts",
+		"preview": "tsx scripts/preview.ts",
+		"test": "tsx --test test/*.test.ts",
+		"login": "tsx scripts/login.ts"
+	},
+	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
+	"devDependencies": {
+		"@elgato/cli": "^1.10.7",
+		"@rollup/plugin-commonjs": "^29.0.2",
+		"@rollup/plugin-node-resolve": "^15.2.2",
+		"@rollup/plugin-terser": "^1.0.0",
+		"@rollup/plugin-typescript": "^12.1.0",
+		"@tsconfig/node24": "^24.0.6",
+		"@types/node": "~24.1.0",
+		"rollup": "^4.0.2",
+		"tslib": "^2.6.2",
+		"tsx": "^4.23.16",
+		"typescript": "^5.2.2"
+	},
+	"dependencies": {
+		"@elgato/streamdeck": "^3.0.8"
+	}
+}

@@ -1,0 +1,85 @@
+import { AuthError, appLink, type Access } from "./access";
+import type { PendingApproval, SessionStatus, SessionSummary } from "./types";
+
+export { AuthError };
+
+/** Cliente de la API REST de Omnigent. La forma de llegar al servidor y de identificarse la aporta `Access`. */
+export class OmnigentClient {
+	constructor(readonly access: Access) {}
+
+	get label(): string {
+		return this.access.label;
+	}
+
+	async #fetch(url: string, init: RequestInit): Promise<Response> {
+		try {
+			return await fetch(url, init);
+		} catch (e: any) {
+			const why = e?.cause?.code ?? e?.name ?? "error de red";
+			throw new Error(`No se pudo conectar con ${this.access.label} (${why})`);
+		}
+	}
+
+	async #api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+		const url = `${await this.access.apiBase()}${path}`;
+		const res = await this.#fetch(url, {
+			method: init.method ?? "GET",
+			redirect: "manual",
+			signal: AbortSignal.timeout(15_000),
+			headers: {
+				Accept: "application/json",
+				...(await this.access.headers()),
+				...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
+			},
+			body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+		});
+		if ((res.status >= 300 && res.status < 400) || res.status === 401 || res.status === 403) {
+			this.access.invalidate();
+			throw new AuthError(`El servidor rechazó el acceso (${res.status}) a ${this.access.label}`, "Acceso rechazado");
+		}
+		if (!res.ok) throw new Error(`HTTP ${res.status} en ${path}: ${(await res.text()).slice(0, 160)}`);
+		return (await res.json()) as T;
+	}
+
+	/** Enlace para abrir una sesión (o la home) en la app de Omnigent. */
+	async appLink(sessionId?: string): Promise<string> {
+		return appLink(await this.access.appBase(), sessionId);
+	}
+
+	async listSessions(limit = 50): Promise<SessionSummary[]> {
+		const r = await this.#api<{ data: any[] }>(`/v1/sessions?limit=${limit}`);
+		return r.data
+			.filter((s) => !s.archived)
+			.map((s) => ({
+				id: String(s.id),
+				title: (s.title as string | null) || "(sin título)",
+				status: (s.status as SessionStatus) ?? "idle",
+				blockedOn: s.blocked_on ?? null,
+				pendingCount: Number(s.pending_elicitations_count ?? 0),
+				pendingRevision: Number(s.pending_elicitations_revision ?? 0),
+				updatedAt: Number(s.updated_at ?? 0),
+			}));
+	}
+
+	/** Primera aprobación pendiente de la sesión (si hay). */
+	async pendingApproval(sessionId: string): Promise<PendingApproval | undefined> {
+		const s = await this.#api<{ pending_elicitations?: any[] }>(`/v1/sessions/${encodeURIComponent(sessionId)}`);
+		const ev = s.pending_elicitations?.[0];
+		if (!ev?.elicitation_id) return undefined;
+		const p = ev.params ?? {};
+		return {
+			sessionId,
+			targetSessionId: String(p.target_session_id ?? sessionId),
+			elicitationId: String(ev.elicitation_id),
+			message: String(p.content_preview || p.message || "Aprobación requerida"),
+		};
+	}
+
+	/** Responde a una aprobación: accept = aprobar, decline = denegar. */
+	async resolve(a: PendingApproval, action: "accept" | "decline"): Promise<void> {
+		await this.#api(
+			`/v1/sessions/${encodeURIComponent(a.targetSessionId)}/elicitations/${encodeURIComponent(a.elicitationId)}/resolve`,
+			{ method: "POST", body: { action } },
+		);
+	}
+}

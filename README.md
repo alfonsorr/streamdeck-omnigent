@@ -6,7 +6,7 @@ Stream Deck plugin (SDK 3, Node 24, Stream Deck ≥ 7.1) to keep an eye on your 
 
 - **Omnigent** (hub): global indicator. Amber with a number = sessions waiting for your OK; red = failures; green = working; grey = idle.
   Tap: opens the sessions panel. Hold: opens the Omnigent app.
-- **Session**: a slot that shows one active session (those that need attention come first). Sessions are assigned by key position on the deck. If the session belongs to a project, the project's icon (emoji) is drawn at the bottom right.
+- **Session**: a slot that shows one active session (those that need attention come first). Sessions are assigned by key position on the deck. If the session belongs to a project, the project's icon (emoji) is drawn large and faint in the background, so the text stays readable.
 - **Back**: returns to the previous profile.
 
 Bundled profiles (sessions panel): Standard 5×3, Mini 3×2 and XL 8×4 (`scripts/build-profiles.mjs`).

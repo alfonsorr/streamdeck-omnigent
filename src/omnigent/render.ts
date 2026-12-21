@@ -66,9 +66,9 @@ export function emptySlot(): string {
 	return svg(`<rect x="6" y="6" width="132" height="132" rx="14" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="6 6"/>`);
 }
 
-/** Icono (emoji) del proyecto, abajo a la derecha del hueco. */
-const projectBadge = (icon: string | undefined) =>
-	icon ? `<text x="130" y="129" text-anchor="end" font-size="24" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${esc(icon)}</text>` : "";
+/** Icono (emoji) del proyecto como marca de agua: grande y muy tenue, para que el texto se lea por encima. */
+const projectWatermark = (icon: string | undefined) =>
+	icon ? `<text x="72" y="112" text-anchor="middle" font-size="112" opacity="0.2" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${esc(icon)}</text>` : "";
 
 export function slotImage(s: SessionSummary, approval: PendingApproval | undefined, hint: string, projectIcon?: string): string {
 	const level = levelOf(s);
@@ -77,22 +77,22 @@ export function slotImage(s: SessionSummary, approval: PendingApproval | undefin
 	if (level === "pending") {
 		return svg(
 			strip +
+				projectWatermark(projectIcon) +
 				triangle(8, 16, c) +
 				`<text x="32" y="30" font-size="16" font-weight="700" fill="${c}">${esc(t("Approve?"))}</text>` +
 				lines(wrap(s.title, 22, 1), 8, 48, 11, "#94A3B8", 500) +
-				lines(wrap(approval?.message ?? t("Approval required"), projectIcon ? 12 : 15, 4), 8, 68, 15, "#F8FAFC", 600) +
-				`<text x="8" y="136" font-size="${projectIcon ? 10 : 11}" fill="${c}" font-weight="600">${esc(hint)}</text>` +
-				projectBadge(projectIcon),
+				lines(wrap(approval?.message ?? t("Approval required"), 15, 4), 8, 68, 15, "#F8FAFC", 600) +
+				`<text x="8" y="136" font-size="11" fill="${c}" font-weight="600">${esc(hint)}</text>`,
 		);
 	}
 	const detail = level === "running" && s.blockedOn ? s.blockedOn : ago(s.updatedAt);
 	return svg(
 		strip +
+			projectWatermark(projectIcon) +
 			lines(wrap(s.title, 12, 3), 8, 34, 17, "#F8FAFC", 600, 1.22) +
 			`<circle cx="14" cy="112" r="5" fill="${c}"/>` +
 			`<text x="25" y="116" font-size="12" font-weight="700" fill="${c}">${esc(t(LABEL[level]))}</text>` +
-			`<text x="8" y="134" font-size="11" fill="#94A3B8">${esc(wrap(detail, projectIcon ? 16 : 22, 1)[0] ?? "")}</text>` +
-			projectBadge(projectIcon),
+			`<text x="8" y="134" font-size="11" fill="#94A3B8">${esc(wrap(detail, 22, 1)[0] ?? "")}</text>`,
 	);
 }
 

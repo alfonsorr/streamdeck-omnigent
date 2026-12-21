@@ -49,7 +49,11 @@
 			</sdpi-select>
 		</sdpi-item>
 		<sdpi-item label="__MSG_recent__">
-			<sdpi-range setting="activeMinutes" global min="5" max="240" step="5" default="60" showlabels></sdpi-range>
+			<!-- The slider and the number box edit the same value; the box also accepts exact values (1-1440). -->
+			<div style="display: flex; align-items: center; gap: 8px">
+				<sdpi-range setting="activeMinutes" global min="5" max="240" step="5" default="60" showlabels style="flex: 1"></sdpi-range>
+				<input id="recentValue" type="number" min="1" max="1440" step="1" value="60" style="width: 58px; background: #3d3d3d; color: #d8d8d8; border: 0; border-radius: 3px; padding: 4px; font: inherit" />
+			</div>
 		</sdpi-item>
 
 		<script>
@@ -66,6 +70,18 @@
 			const select = document.querySelector('sdpi-select[setting="serverKind"]');
 			select.addEventListener("valuechange", () => showFieldsFor(select.value));
 			showFieldsFor(select.value);
+
+			// "Recent (min)": show the exact value next to the slider and let it be typed in.
+			const recent = document.querySelector('sdpi-range[setting="activeMinutes"]');
+			const recentBox = document.getElementById("recentValue");
+			recent.addEventListener("valuechange", () => {
+				if (document.activeElement !== recentBox && recent.value != null) recentBox.value = recent.value;
+			});
+			recentBox.addEventListener("change", () => {
+				const v = Math.min(1440, Math.max(1, Math.round(Number(recentBox.value)) || 60));
+				recentBox.value = v;
+				recent.value = v; // saved by the component like a slider move
+			});
 
 			// Plain-text elements (buttons) are not translated by the library: do it with the same table.
 			document.querySelectorAll("[data-msg]").forEach((el) => {
